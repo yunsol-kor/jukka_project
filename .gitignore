@@ -1,0 +1,12 @@
+node_modules/
+dist/
+target/
+.tools/
+tmp/
+publish/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+*.log
+.DS_Store

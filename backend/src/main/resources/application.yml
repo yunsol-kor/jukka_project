@@ -1,0 +1,36 @@
+spring:
+  profiles:
+    default: demo
+  jpa:
+    open-in-view: false
+server:
+  error:
+    include-message: never
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+  cors-origin: ${CORS_ORIGIN:http://localhost:5173}
+---
+spring:
+  config:
+    activate:
+      on-profile: demo
+  datasource:
+    url: jdbc:h2:mem:jukka;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
