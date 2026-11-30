@@ -1,9 +1,9 @@
-﻿import type { Stock } from './data';
+import type { Stock } from './data';
 export type PriceBar = { date: string; open: number; high: number; low: number; close: number };
 export const pricePeriods = ['1주', '1개월', '3개월', '1년'] as const;
 export type PricePeriod = typeof pricePeriods[number];
 // 외부 시세를 사용하지 않는 고정 합성 OHLC. 마지막 종가는 기업 화면의 예시 가격과 같다.
-export function priceHistory(stock: Stock): PriceBar[] {
+export function priceHistory(stock: Pick<Stock, 'code' | 'price'>): PriceBar[] {
  const seed = [...stock.code].reduce((sum, char) => sum + char.charCodeAt(0), 0);
  const days: string[] = [];
  const date = new Date('2024-12-30T00:00:00Z');

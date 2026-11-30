@@ -1,0 +1,69 @@
+import { beforeEach, afterEach, expect, it, vi } from 'vitest';
+import account from '../api/account.js';
+import market from '../api/market.js';
+import weekly from '../api/weekly.js';
+import stocks, { handleStocks } from '../api/stocks.js';
+import { sign } from './services.js';
+function response() {
+  return {headers:{},code:200,setHeader(k,v){this.headers[k]=v;},status(v){this.code=v;return this;},json(v){this.value=v;},end(){},redirect(status,url){this.code=status;this.url=url;}};
+}
+beforeEach(()=>{
+  for (const [key,value] of Object.entries({APP_ORIGIN:'https://demo.example',GOOGLE_CLIENT_ID:'test',GOOGLE_CLIENT_SECRET:'test',SESSION_SECRET:'x'.repeat(40)}))vi.stubEnv(key,value);
+});
+afterEach(()=>{vi.unstubAllEnvs();vi.unstubAllGlobals();});
+it('Google 콜백의 state를 확인하고 검증된 Google 이메일에 세션을 발급한다',async()=>{
+  const start=response();
+  await account({method:'GET',query:{action:'login'},headers:{}},start);
+  const url=new URL(start.url);
+  const state=url.searchParams.get('state');
+  expect(url.hostname).toBe('accounts.google.com');
+  expect(url.searchParams.get('prompt')).toBe('select_account');
+  const fetcher=vi.fn().mockResolvedValueOnce(Response.json({access_token:'token'})).mockResolvedValueOnce(Response.json({sub:'a',email_verified:true,email:'test@example.com',given_name:'사용자'}));
+  vi.stubGlobal('fetch',fetcher);
+  const req={method:'GET',headers:{cookie:'jukka_state='+state},query:{action:'callback',code:'sample',state}};
+  const invalid=response();
+  await account({...req,query:{...req.query,state:'wrong'}},invalid);
+  expect(invalid.url).toBe('/?login=failed');
+  expect(fetcher).not.toHaveBeenCalled();
+  const callback=response();await account(req,callback);
+  const cookie=callback.headers['Set-Cookie'][1];
+  expect(cookie).toContain('HttpOnly');
+  const profile=response();await account({method:'GET',query:{},headers:{cookie:cookie.split(';')[0]}},profile);
+  expect(profile.value.user.email).toBe('test@example.com');
+});
+it('만료 세션, 외부 도메인 작성, 비인가 주간 발송을 거절한다',async()=>{
+  for(const [exp,origin] of [[1,'https://demo.example'],[Date.now()+100000,'https://other.example']]){
+    const res=response();
+    await market({method:'POST',query:{code:'005930',topic:'analysis'},headers:{origin,cookie:'jukka_session='+sign({exp,sub:'a'})}},res);
+    expect(res.code).toBe(403);
+  }
+  const res=response();await weekly({headers:{}},res);expect(res.code).toBe(401);
+});
+
+it('로컬 시세에 공공데이터포털 V2 응답을 사용하고 공개 핸들러에서는 키를 읽지 않는다', async () => {
+  vi.stubEnv('DATA_GO_KR_SERVICE_KEY', 'test-local-key');
+  vi.stubEnv('TWELVE_DATA_KEY', '');
+  const report = { srtnCd:'A005930', mrktCtg:'유가증권시장', itmsNm:'삼성전자', basDt:'20251127', mkp:'60000', hipr:'62000', lopr:'59000', clpr:'61500' };
+  const fetcher = vi.fn(async () => Response.json({ response:{
+    header:{ resultCode:'00' }, body:{ items:{ item:[report, {...report,basDt:'20251126',clpr:'60000'}] } }
+  } }));
+  vi.stubGlobal('fetch', fetcher);
+  const req = {method:'GET',query:{code:'005930', mic:'XKRX'}};
+  const production = response();
+  await stocks(req, production);
+  expect(production.code).toBe(503);
+  expect(fetcher).not.toHaveBeenCalled();
+
+  const detail = response();
+  await handleStocks(req, detail, process.env.DATA_GO_KR_SERVICE_KEY);
+  expect(fetcher.mock.calls[0][0].pathname).toBe('/1160100/GetStockSecuritiesInfoService_V2/getStockPriceInfo_V2');
+  expect(fetcher.mock.calls[0][0].searchParams.get('likeSrtnCd')).toBe('005930');
+  expect(detail.headers['Cache-Control']).toBe('private, no-store');
+  expect(detail.value.source).toBe('data-go-kr');
+  expect(detail.value.bars.map(bar=>bar.close)).toEqual([60000,61500]);
+
+  const search = response();
+  await handleStocks({method:'GET',query:{q:'삼성'}}, search, process.env.DATA_GO_KR_SERVICE_KEY);
+  expect(fetcher.mock.calls[1][0].searchParams.get('likeItmsNm')).toBe('삼성');
+  expect(search.value.rows).toEqual([{code:'005930', name:'삼성전자', market:'KOSPI', mic:'XKRX'}]);
+});
