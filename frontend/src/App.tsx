@@ -1,36 +1,138 @@
+import { AnalysisSources } from './components/AnalysisSources';
+import { useCompanyFilings, selectCompanyFilings } from './companyFilings';
+import { priceSourceName, useMarketPrices } from './marketPrices';
+import { StockRail } from './components/StockRail';
+import { CompanyFilings } from './components/CompanyFilings';
+import { AccountMenu, useIdentity } from './account';
+import { NewsInsights } from './components/NewsInsights';
+import { QuoteSourceLink } from './components/QuoteSourceLink';
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, Bookmark, ChartNoAxesCombined, Check, ChevronDown, ChevronRight, CircleHelp, Compass, ExternalLink, FileText, Leaf, Lightbulb, Menu, MessageCircle, Newspaper, Plus, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react';
-import { stocks, glossary, formatPrice, newsFor, type Stock, type Term } from './data';
-import { Search } from './components/Search';
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Bookmark, BookOpen, ChartNoAxesCombined, Compass, Newspaper, Check, CircleHelp, Plus } from 'lucide-react';
+import { stocks, glossary, formatPrice, type Stock, type Term } from './data';
+import { companyBriefs, relatedCompanies } from './companyBriefs';
+import { Search, type ListedStock } from './components/Search';
 import { Modal } from './components/Modal';
-import { FinancialChart } from './components/FinancialChart';
+import { FinancialOverview } from './components/FinancialOverview';
+import { PriceChart } from './components/PriceChart';
+import type { ReactNode } from 'react';
 
-type View = 'explore' | 'watchlist' | 'learn' | 'news';
+type View = 'explore' | 'watchlist' | 'learn' | 'listed';
 type Dialog = { type: 'term'; term: Term } | { type: 'evidence' } | { type: 'guide' } | null;
-function readSaved(): string[] { try { const value = JSON.parse(localStorage.getItem('jukka-watchlist') || '[]'); return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string' && stocks.some(s => s.code === v)) : []; } catch { return []; } }
-function Change({ value }: { value: number }) { return <span className={`change ${value >= 0 ? 'up' : 'down'}`}>{value >= 0 ? <ArrowUpRight size={15} /> : <ArrowDownRight size={15} />}{value >= 0 ? '+' : ''}{value.toFixed(2)}%</span>; }
+function readSaved(key:string): string[] {
+ try { const value = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string' && /^\d{6}$/.test(v) && stocks.some(s => s.code === v)) : []; } catch { return []; }
+}
+function Change({ value }: { value: number }) {
+ return <span className={`change ${value >= 0 ? 'up' : 'down'}`}>{value >= 0 ? <ArrowUpRight size={15} /> : <ArrowDownRight size={15} />}{value >= 0 ? '+' : ''}{value.toFixed(2)}%</span>;
+}
+export type RemoteAccount = { saved: string[]; busy: boolean; toggle: (code: string) => void; controls: ReactNode };
+export default function App({ account }: { account?: RemoteAccount }) {
+ const identity=useIdentity();
+ const storageKey=identity.user?'jukka-watchlist:'+identity.user.email:'jukka-watchlist';
+ return <Workspace key={storageKey} storageKey={storageKey} account={account}/>;
+}
+function Workspace({account,storageKey}:{account?:RemoteAccount;storageKey:string}) {
+ const [stock, setStock] = useState<Stock>(stocks[0]), [view, setView] = useState<View>('explore');
+ const filings = useCompanyFilings(view === 'explore' ? stock.code : '');
+ const [listed, setListed] = useState<ListedStock | null>(null);
+ const series = useMarketPrices(view === 'listed' ? listed?.code || '' : view === 'explore' ? stock.code : '', view === 'listed' ? listed?.mic || 'XKRX' : 'XKRX');
+ const prices = series?.bars;
+ const latestPrice = prices?.at(-1);
+ const previousPrice = prices?.at(-2);
+ const priceChange = latestPrice && previousPrice ? (latestPrice.close - previousPrice.close) / previousPrice.close * 100 : undefined;
+ const [localSaved, setSaved] = useState<string[]>(() => account ? [] : readSaved(storageKey)), [dialog, setDialog] = useState<Dialog>(null);
+ const saved = account ? account.saved : localSaved;
+ const closeDialog = useCallback(() => setDialog(null), []);
+ const select = (s: Stock) => { setStock(s); setView('explore'); window.scrollTo?.({ top: 0 }); };
+ const navigate = (v: View) => { setView(v); window.scrollTo?.({ top: 0 }); };
+ useEffect(() => { if (!account) { try { localStorage.setItem(storageKey, JSON.stringify(localSaved)); } catch { /* Storage may be unavailable. */ } } }, [localSaved, account, storageKey]);
+ const financials = selectCompanyFilings(stock.code, filings);
+ const brief = companyBriefs[stock.code];
+ const related = relatedCompanies(stock.code).filter(item => /^\d{6}$/.test(item.stock.code));
+ const isSaved = saved.includes(stock.code);
+ const toggleSave = () => account ? account.toggle(stock.code) : setSaved(c => c.includes(stock.code) ? c.filter(v => v !== stock.code) : [...c, stock.code]);
+ return <div className="simple-app">
+  <a className="skip-link" href="#main">본문으로 건너뛰기</a>
+  <header className="simple-header"><div className="simple-header-inner"><button className="simple-brand" onClick={()=>navigate('explore')} aria-label="주까 홈"><ChartNoAxesCombined size={23}/> 주까<span>.</span></button><Search onSelect={select} onListedSelect={item=>{setListed(item);navigate('listed');}}/><AccountMenu/></div></header>
+  <div className={view==='explore'?'workspace-grid with-stock-rail':'workspace-grid'}>
+   <aside className="workspace-sidebar">
+     <div className="workspace-sidebar-inner">
+       <nav className="workspace-nav" aria-label="주 메뉴">
+         <button aria-current={view==='explore' || view==='listed'?'page':undefined} onClick={()=>navigate('explore')}><Compass size={17}/>종목 둘러보기</button>
+         <button aria-label="관심 종목 보기" aria-current={view==='watchlist'?'page':undefined} onClick={()=>navigate('watchlist')}><Bookmark size={17}/>관심 종목<span>{saved.length}</span></button>
+         <button onClick={()=>{if(view!=='explore')select(stock);requestAnimationFrame(()=>document.getElementById('market-desk')?.scrollIntoView?.());}}><Newspaper size={17}/>뉴스 &amp; 인사이트</button>
+         <button aria-current={view==='learn'?'page':undefined} onClick={()=>navigate('learn')}><BookOpen size={17}/>쉬운 투자 사전</button>
+       </nav>
+       <div className="sidebar-actions">
+         <button className="sidebar-lesson" onClick={()=>setDialog({type:'term',term:'PER'})}>
+           <span className="lesson-kicker"><BookOpen size={15} aria-hidden="true"/>투자 사전</span>
+           <strong className="lesson-title">PER은 어떻게 읽을까?</strong>
+           <span className="lesson-link">1분 용어 풀이 <ArrowRight size={14} aria-hidden="true"/></span>
+         </button>
+         <button className="sidebar-guide" onClick={()=>setDialog({type:'guide'})}><CircleHelp size={16}/>주까 이용 가이드</button>
+       </div>
+     </div>
+   </aside>
+   <main id="main" className="simple-main">
+   {account?.controls}
 
-export default function App() {
-  const [stock, setStock] = useState<Stock>(stocks[0]), [view, setView] = useState<View>('explore');
-  const [tab, setTab] = useState('overview'), [period, setPeriod] = useState<'annual' | 'quarterly'>('annual');
-  const [saved, setSaved] = useState<string[]>(readSaved), [dialog, setDialog] = useState<Dialog>(null), [menuOpen, setMenuOpen] = useState(false);
-  const closeDialog = useCallback(() => setDialog(null), []);
-  const select = (s: Stock) => { setStock(s); setView('explore'); setTab('overview'); setMenuOpen(false); };
-  const navigate = (v: View) => { setView(v); setMenuOpen(false); };
-  useEffect(() => { try { localStorage.setItem('jukka-watchlist', JSON.stringify(saved)); } catch { /* Private browsing may disable storage. */ } }, [saved]);
-  const latest = stock.annual.at(-1)!, previous = stock.annual.at(-2)!;
-  const growth = ((latest.revenue - previous.revenue) / previous.revenue * 100).toFixed(1), isSaved = saved.includes(stock.code);
-
-  const financialPanel = <section className="panel financial-panel" aria-label="재무 요약"><div className="section-heading"><div><h3>숫자로 보는 기업</h3><p>실적의 흐름을 한눈에 살펴보세요</p></div><div className="segmented"><button className={period === 'annual' ? 'selected' : ''} aria-pressed={period === 'annual'} onClick={() => setPeriod('annual')}>연간</button><button className={period === 'quarterly' ? 'selected' : ''} aria-pressed={period === 'quarterly'} onClick={() => setPeriod('quarterly')}>분기별</button></div></div><FinancialChart data={stock[period]} /><div className="financial-note"><Lightbulb size={16} /><span>2024년 매출은 전년보다 {Math.abs(Number(growth))}% {Number(growth) >= 0 ? '늘었어요.' : '줄었어요.'} <b>이익의 변화도 함께 확인해 보세요.</b></span></div><div className="source-note">연결 기준 · 2024.12 · 예시 수치 <a href="https://dart.fss.or.kr/" target="_blank" rel="noreferrer">공시 확인 <ExternalLink size={11} /></a></div></section>;
-  const aiPanel = <section className="ai-panel" aria-label="AI 기업 분석"><div className="ai-top"><span className="ai-label"><Sparkles size={16} /> 주까 AI 인사이트</span><span className="ai-version">예시 분석</span></div><h3>{stock.summary}</h3><p className="ai-intro">어려운 숫자 뒤의 이야기를 쉽게 풀었어요.</p><div className="ai-reason"><span className="reason-icon positive"><TrendingUp size={17} /></span><div><h4>이 점은 긍정적이에요</h4><p>{stock.positive}</p></div></div><div className="ai-reason caution"><span className="reason-icon"><CircleHelp size={17} /></span><div><h4>이 점은 살펴보세요</h4><p>{stock.caution}</p></div></div><button className="ai-source-button" onClick={() => setDialog({ type: 'evidence' })}>분석 근거 살펴보기 <ArrowUpRight size={17} /></button><p className="ai-disclaimer"><ShieldCheck size={12} /> 매수·매도 추천이 아닌, 이해를 위한 설명이에요.</p></section>;
-  const newsSection = <section className="news-section"><div className="section-heading"><div><h3>기업을 둘러싼 이야기 <span className="tiny-tag">미리보기</span></h3><p>어떤 정보를 살펴보면 좋을까요?</p></div><a className="text-link" href={`https://search.naver.com/search.naver?where=news&query=${encodeURIComponent(stock.name)}`} target="_blank" rel="noreferrer">실제 뉴스 검색 <ArrowUpRight size={15} /></a></div><div className="news-grid">{newsFor(stock).map((n, i) => <a href={n.url} className="news-card" target="_blank" rel="noreferrer" key={n.title}><div className={`news-art art-${i}`}><span className="news-art-grid" />{i === 0 ? <ChartNoAxesCombined size={47} strokeWidth={1.1} /> : i === 1 ? <div className="block-art"><i /><i /><i /></div> : <BookOpen size={43} strokeWidth={1.1} />}<span className="art-caption">{['READ THE NUMBERS', 'BEYOND THE BUSINESS', 'A LITTLE WISER'][i]}</span><ArrowUpRight className="art-arrow" size={17} /></div><div className="news-body"><span className="news-category">{n.category}</span><h4>{n.title}</h4><p>{n.description}</p><small>{n.source}<span>·</span>{n.time}</small></div></a>)}</div></section>;
-
-  return <div className="app-shell"><a className="skip-link" href="#main">본문으로 건너뛰기</a>{menuOpen && <button className="sidebar-scrim" aria-label="메뉴 닫기" onClick={() => setMenuOpen(false)} />}<aside className={`sidebar ${menuOpen ? 'open' : ''}`}><button className="brand" onClick={() => navigate('explore')} aria-label="주까 홈"><span className="brand-symbol"><i /><i /><i /></span><span>주까<span className="brand-period">.</span></span></button><p className="brand-caption">주식을 이해하는 새로운 습관</p><div className="nav-label">WORKSPACE</div><nav aria-label="주 메뉴">{([{ key: 'explore', label: '종목 둘러보기', icon: Compass }, { key: 'watchlist', label: '관심 종목', icon: Bookmark }, { key: 'news', label: '뉴스 & 인사이트', icon: Newspaper }, { key: 'learn', label: '쉬운 투자 사전', icon: BookOpen }] as const).map(({ key, label, icon: Icon }) => <button key={key} className={view === key ? 'nav-item active' : 'nav-item'} aria-label={key === 'watchlist' ? '관심 종목 보기' : label} onClick={() => navigate(key)}><Icon size={19} />{label}{key === 'explore' && <ChevronRight size={15} />}{key === 'watchlist' && <span className="nav-count">{saved.length}</span>}</button>)}</nav><div className="sidebar-study"><span className="study-icon"><Leaf size={21} /></span><h3>작은 이해가<br />좋은 판단의 시작.</h3><p>하루 하나, 투자 용어부터<br />차근차근 알아가요.</p><button onClick={() => navigate('learn')}>오늘의 용어 보기 <ArrowRight size={15} /></button></div><div className="sidebar-bottom"><button onClick={() => setDialog({ type: 'guide' })}><CircleHelp size={17} />주까 이용 가이드<ArrowUpRight size={14} /></button><span>© 2026 JUKKA. Stay curious.</span></div></aside>
-  <div className="main-shell"><header className="topbar"><button className="mobile-menu icon-button" aria-label="메뉴 열기" onClick={() => setMenuOpen(true)}><Menu size={23} /></button><div className="breadcrumb">내 투자 리서치 <ChevronRight size={13} /><strong>{{ explore: '종목 둘러보기', watchlist: '관심 종목', learn: '쉬운 투자 사전', news: '뉴스 & 인사이트' }[view]}</strong></div><Search onSelect={select} /><div className="topbar-account"><span className="account-divider" /><span className="avatar">J</span><span>둘러보는 중<ChevronDown size={13} /></span></div></header><main id="main"><div className="page-intro"><div><div className="eyebrow"><span /> LESS NOISE, MORE UNDERSTANDING</div><h1>{view === 'watchlist' ? '내가 눈여겨보는 기업' : view === 'learn' ? '알수록 쉬워지는 투자' : view === 'news' ? '흐름을 읽는 작은 발견' : <>정보는 쉽게, 판단은 <span>스스로.</span></>}</h1><p>{view === 'watchlist' ? '관심 있는 기업을 모아두고, 변화의 흐름을 살펴보세요.' : view === 'learn' ? '낯설었던 숫자와 용어, 하나씩 내 것으로 만들어 보세요.' : view === 'news' ? '기업과 산업을 이해하는 데 도움이 되는 이야기예요.' : '복잡한 숫자와 흩어진 이야기, 주까와 함께 한 겹씩 까보세요.'}</p></div><button className="intro-guide" onClick={() => setDialog({ type: 'guide' })}><span className="guide-icon"><Sparkles size={20} /></span><span>주까가 처음이라면?<b>가볍게 시작하기 <ArrowUpRight size={13} /></b></span></button></div><div className="demo-banner"><span><span className="demo-dot" /><b>DEMO</b><span>예시 데이터로 둘러보는 주까. 시세·재무·분석은 실제 투자 판단에 사용할 수 없어요.</span></span><span className="demo-date">재무 기준 2024.12</span></div>
-  {view === 'watchlist' ? <section className="watchlist-section"><div className="section-heading"><h3>관심 종목 <span className="count-badge">{saved.length}</span></h3><small>이 브라우저에 저장돼요</small></div>{saved.length ? <div className="watchlist-grid">{stocks.filter(s => saved.includes(s.code)).map(s => <button key={s.code} className="watchlist-card" aria-label={`${s.name} 상세 보기`} onClick={() => select(s)}><span className="company-mark" style={{ background: s.color }}>{s.initial}</span><strong>{s.name}<small>{s.code} · {s.sector}</small></strong><ArrowUpRight size={19} /><span className="watch-price">{formatPrice(s.price)}원 <Change value={s.change} /></span></button>)}</div> : <div className="empty-state"><Bookmark size={36} strokeWidth={1.3} /><h3>궁금한 기업부터 담아보세요</h3><p>종목 상세에서 ‘관심 종목’을 누르면 여기에 모아볼 수 있어요.</p><button className="primary-button" onClick={() => navigate('explore')}>종목 둘러보기 <ArrowRight size={16} /></button></div>}</section> : view === 'learn' ? <section className="glossary-grid">{(Object.entries(glossary) as [Term, typeof glossary[Term]][]).map(([term, info], i) => <button className="glossary-card" key={term} onClick={() => setDialog({ type: 'term', term })}><span className="glossary-index">0{i + 1} / INVESTING BASICS</span><h2>{term}<ArrowUpRight size={21} /></h2><h3>{info.title}</h3><p>{info.description}</p><span className="text-link">쉽게 이해하기 <ArrowRight size={14} /></span></button>)}</section> : view === 'news' ? <>{newsSection}<div className="content-notice"><FileText size={18} /><p>콘텐츠 구성 예시예요. 카드에서 관련 뉴스 검색 또는 DART로 이동할 수 있어요. 실시간 기사 수집과 AI 뉴스 요약은 후속 연동 예정이에요.</p></div></> : <><div className="dashboard-layout"><div className="primary-column"><section className="stock-section"><div className="stock-heading"><div className="stock-identity"><span className="company-mark" style={{ background: stock.color }}>{stock.initial}</span><div><div className="stock-name"><h2>{stock.name}</h2><span className="market-badge">KOSPI</span></div><p>{stock.code}<span>·</span>{stock.sector.split(' · ')[0]}</p></div></div><button className={`watch-button ${isSaved ? 'saved' : ''}`} aria-label={isSaved ? '관심 종목에서 삭제' : '관심 종목에 추가'} aria-pressed={isSaved} onClick={() => setSaved(c => c.includes(stock.code) ? c.filter(v => v !== stock.code) : [...c, stock.code])}>{isSaved ? <Check size={16} /> : <Plus size={16} />}{isSaved ? '관심 종목 저장됨' : '관심 종목'}</button></div><div className="price-line"><strong>{formatPrice(stock.price)}<span>원</span></strong><Change value={stock.change} /><span className="price-caption">시세 예시</span></div><div className="stock-tabs" role="tablist" aria-label="종목 정보">{[['overview', '한눈에 보기'], ['financial', '재무정보'], ['ai', 'AI 분석'], ['news', '관련 소식']].map(([key, label]) => <button key={key} role="tab" id={`tab-${key}`} aria-selected={tab === key} aria-controls="stock-tabpanel" tabIndex={tab === key ? 0 : -1} className={tab === key ? 'active' : ''} onClick={() => setTab(key)} onKeyDown={e => { const tabs = ['overview', 'financial', 'ai', 'news']; if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const next = tabs[(tabs.indexOf(key) + (e.key === 'ArrowRight' ? 1 : 3)) % 4]; setTab(next); document.getElementById(`tab-${next}`)?.focus(); } }}>{key === 'ai' && <Sparkles size={14} />}{label}{key === 'ai' && <span className="new-dot" />}</button>)}</div></section><div id="stock-tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-  {(tab === 'overview' || tab === 'financial') && <div className="metrics-row"><div className="metric"><span>매출액<button aria-label="매출액 용어 설명" onClick={() => setDialog({ type: 'term', term: '매출액' })}><CircleHelp size={12} /></button></span><strong>{latest.revenue}<small>조 원</small></strong><small className={Number(growth) >= 0 ? 'up-text' : 'down-text'}>전년 대비 {Number(growth) >= 0 ? '+' : ''}{growth}%</small></div><div className="metric"><span>영업이익<button aria-label="영업이익 용어 설명" onClick={() => setDialog({ type: 'term', term: '영업이익' })}><CircleHelp size={12} /></button></span><strong>{latest.profit}<small>조 원</small></strong><small>2024년 연결 기준</small></div>{(['PER', 'PBR'] as Term[]).map(term => <div className="metric" key={term}><span>{term}<button aria-label={`${term} 용어 설명`} onClick={() => setDialog({ type: 'term', term })}><CircleHelp size={12} /></button></span><strong>{term === 'PER' ? stock.per : stock.pbr}<small>배</small></strong><small>지표 예시 · 기준일 미확정</small></div>)}</div>}
-  {tab === 'overview' && <div className="analysis-grid">{financialPanel}{aiPanel}</div>}{tab === 'financial' && <div className="expanded-panel">{financialPanel}</div>}{tab === 'ai' && <div className="expanded-panel">{aiPanel}<div className="content-notice"><ShieldCheck size={19} /><p>실제 LLM을 호출하지 않은 예시 분석이에요. 검증된 공시 데이터 연동 후 근거 기반 분석을 제공할 예정이에요.</p></div></div>}{tab === 'news' && newsSection}</div></div>
-  <aside className="discovery-column"><section className="trending-panel"><div className="section-heading"><h3>함께 살펴볼 기업</h3><TrendingUp size={17} /></div><p className="subtle">다른 기업의 숫자도 비교해 보세요</p><div className="trending-list">{stocks.map((s, i) => <button className={stock.code === s.code ? 'current' : ''} key={s.code} onClick={() => select(s)} aria-label={`${s.name} 살펴보기`}><span className="rank">{i + 1}</span><span className="company-mark mini" style={{ background: s.color }}>{s.initial}</span><span className="trending-name">{s.name}<small>{s.code}</small></span><Change value={s.change} /></button>)}</div><div className="trending-foot"><span className="demo-dot" />등락률은 예시 데이터예요</div></section><section className="learning-card"><span className="mini-eyebrow">TODAY'S LITTLE KNOWLEDGE</span><span className="learn-art"><span>PER</span><i /><i /><i /><span className="learn-star">✳</span></span><h3>PER이 낮으면,<br />무조건 좋은 걸까요?</h3><p>숫자 하나로 알 수 없는 이야기.<br />기업의 맥락을 함께 읽어보세요.</p><button onClick={() => setDialog({ type: 'term', term: 'PER' })}>3분 투자 공부 <ArrowRight size={15} /></button></section><div className="feedback-note"><MessageCircle size={17} /><span>조금 더 쉬운 투자의 시작.<br /><b>주까가 함께할게요.</b></span></div></aside></div>{tab !== 'news' && newsSection}</>}
-  <footer className="footer"><span className="footer-brand">주까<span>.</span><small>이해가 쌓이면, 판단이 달라져요.</small></span><p>투자 판단과 책임은 사용자 본인에게 있습니다.<br />모든 시세·지표·콘텐츠는 초안 검증을 위한 예시입니다.</p><button onClick={() => setDialog({ type: 'guide' })}>서비스 안내 <ArrowUpRight size={12} /></button></footer></main></div>
-  {dialog && <Modal title={dialog.type === 'term' ? `${dialog.term} 쉽게 이해하기` : dialog.type === 'evidence' ? 'AI 분석의 근거' : '주까, 이렇게 시작해 보세요'} onClose={closeDialog}>{dialog.type === 'term' ? <div className="term-content"><span className="term-badge">INVESTING BASICS</span><h3>{glossary[dialog.term].title}</h3><p>{glossary[dialog.term].description}</p><div className="term-note"><Lightbulb size={20} /><p>{glossary[dialog.term].note}</p></div><button className="primary-button" onClick={closeDialog}>이제 이해했어요 <Check size={16} /></button></div> : dialog.type === 'evidence' ? <div className="evidence-content"><div className="evidence-demo"><ShieldCheck size={20} /><p>실제 LLM을 호출하지 않은 예시 분석입니다. 아래 수치는 화면 검증용이며 원문 공시와 대조·검증되지 않았습니다.</p></div><h3>{stock.name} · 재무 근거 예시</h3><dl><div><dt>재무 기준기간</dt><dd>2024.12 · 연간 연결</dd></div><div><dt>매출액</dt><dd>{latest.revenue}조 원</dd></div><div><dt>영업이익</dt><dd>{latest.profit}조 원</dd></div><div><dt>공시일 / 분석 생성일</dt><dd>미연동</dd></div></dl><p className="subtle">아래 링크는 공시 조회 서비스의 홈입니다. 개별 원문 근거 링크는 API 연동 후 제공됩니다.</p><div className="evidence-links"><a href="https://opendart.fss.or.kr/" target="_blank" rel="noreferrer">OpenDART 공시 데이터 <ExternalLink size={15} /></a><a href="https://dart.fss.or.kr/" target="_blank" rel="noreferrer">DART에서 직접 확인하기 <ExternalLink size={15} /></a></div></div> : <div className="guide-content">{[['01', '궁금한 기업을 찾아보세요', '상단 검색창에 기업 이름이나 종목코드를 입력하세요. 현재 5개 예시 종목을 둘러볼 수 있어요.'], ['02', '숫자의 흐름을 읽어보세요', '연간·분기 실적을 비교하고, 낯선 용어 옆 물음표를 눌러 쉽게 이해해 보세요.'], ['03', '설명과 근거를 함께 확인해요', 'AI 설명의 긍정·주의 요인을 비교하고 데이터의 성격과 기준기간을 확인하세요.']].map(([n, title, body]) => <div className="guide-step" key={n}><span>{n}</span><div><h3>{title}</h3><p>{body}</p></div></div>)}<p className="guide-demo">현재는 예시 데이터를 사용하는 웹사이트 초안입니다. 관심 종목은 이 브라우저에 저장되며, 실제 시세·공시·LLM·계정 연동은 별도 구현 단계입니다.</p><button className="primary-button" onClick={closeDialog}>주까 둘러보기 <ArrowRight size={16} /></button></div>}</Modal>}</div>;
+   {view === 'listed' && listed ? <section className="listed-detail">
+    <div className="overview-intro"><div><h1>{listed.name}</h1><p className="simple-demo">{listed.code} · {listed.market}</p></div></div>
+    <QuoteSourceLink code={listed.code} mic={listed.mic}/>
+    {latestPrice && series ? <>
+      <div className="listed-price"><strong>{formatPrice(latestPrice.close)}원</strong>{priceChange !== undefined && <Change value={priceChange}/>}<span>{latestPrice.date} 종가 · {priceSourceName(series.source)}</span></div>
+      <PriceChart key={listed.code+listed.mic} stock={listed} prices={series.bars} source={series.source}/>
+    </> : <p role="status">{series===null?'시세를 가져오지 못했어요. 잠시 후 다시 검색해 주세요.':'시세를 불러오는 중이에요.'}</p>}
+   </section> : view === 'learn' ? <>
+    <div className="overview-intro"><div><h1>알수록 쉬워지는 투자</h1><p className="simple-demo">기업을 읽는 데 필요한 재무 용어를 알아보세요.</p></div></div>
+    <div className="glossary-grid">
+     {(Object.keys(glossary) as Term[]).map(term=><button key={term} onClick={()=>setDialog({type:'term',term})}>
+       <span>{term}<ArrowUpRight size={19}/></span><strong>{glossary[term].title}</strong><p>{glossary[term].description}</p>
+     </button>)}
+    </div>
+   </> : view === 'watchlist' ? <>
+    <div className="simple-page-title"><h1>내가 눈여겨보는 기업</h1><p>담아두고, 하나씩 살펴봐요.</p></div>
+    {saved.length ? <div className="simple-saved-list">{stocks.filter(s=>saved.includes(s.code)).map(s=><button key={s.code} onClick={()=>select(s)} aria-label={`${s.name} 상세 보기`}><span className="company-mark" style={{background:s.color}}>{s.initial}</span><span><strong>{s.name}</strong><small>{companyBriefs[s.code].does}</small></span><ArrowRight size={18}/></button>)}</div> : <div className="simple-empty"><Bookmark size={28}/><h2>궁금한 회사를 담아보세요</h2><p>기업 화면에서 ‘관심종목 담기’를 누르면 돼요.</p><button className="primary-button" onClick={()=>navigate('explore')}>종목 둘러보기</button></div>}
+   </> : <>
+    <div className="overview-intro">
+      <div><h1>이 회사, 투자해도 될까?</h1><p className="simple-demo">주가와 공시 실적을 한곳에서 확인하세요.</p></div>
+      <a href="#market-desk">관련 뉴스 <ArrowDownRight size={15}/></a>
+    </div>
+    <section className="simple-company" aria-label="기업 핵심 정보">
+     <div className="company-summary">
+       <div className="simple-company-top">
+         <div className="stock-identity"><span className="company-mark" style={{background:stock.color}}>{stock.initial}</span><div><h2>{stock.name}</h2><p>{stock.code} · {stock.sector.split(' · ')[0]}</p></div></div>
+         <button className={`simple-save ${isSaved?'saved':''}`} aria-label={isSaved?'관심 종목에서 삭제':'관심 종목에 추가'} aria-pressed={isSaved} disabled={account?.busy} onClick={toggleSave}>{isSaved?<Check size={16}/>:<Plus size={16}/>}<span>{isSaved?'담았어요':'관심종목 담기'}</span></button>
+       </div>
+       <div className="simple-business"><p>{brief.does}</p><div className="product-tags">{brief.products.map(p=><span key={p}>{p}</span>)}</div></div>
+     </div>
+     <div className="simple-price">
+       {latestPrice && series ? <><strong>{formatPrice(latestPrice.close)}<small>원</small></strong>
+         {priceChange !== undefined && <Change value={priceChange}/>}
+         <span>{latestPrice.date} 종가 · {priceSourceName(series.source)}</span>
+       </> : <span>{series === null ? '연결된 종가가 없어요.' : '종가를 불러오는 중이에요.'}</span>}
+     </div>
+     <nav className="company-links" aria-label="기업 화면">
+       <a href="#financial-overview">재무정보</a><a href="#price-overview">주가 차트</a><a href="#market-desk">관련 소식</a>
+     </nav>
+     <FinancialOverview key={stock.code} company={stock.name} reports={financials}
+       onSources={()=>setDialog({type:'evidence'})} onTerm={term=>setDialog({type:'term',term})}/>
+     <div className="company-chart" id="price-overview">
+       <div className="quote-section-header"><h3>주가 차트</h3><QuoteSourceLink code={stock.code} mic="XKRX"/></div>
+       {series ? <PriceChart key={stock.code+series.source} stock={stock} prices={series.bars} source={series.source}/> : <p className="data-empty">{series === null ? '일봉을 불러오지 못했어요. Yahoo Finance에서 확인할 수 있어요.' : '일봉을 불러오는 중이에요.'}</p>}
+     </div>
+    </section>
+    <CompanyFilings key={stock.code} code={stock.code} rows={filings}/>
+    <NewsInsights stock={stock}/>
+    <section className="simple-related" aria-label="관련 회사"><div className="simple-section-title"><h2>관련 회사도 볼까?</h2><span>제품과 사업으로 연결했어요</span></div>{related.length ? <div className="simple-related-list">{related.map(({stock:s,reason})=><button key={s.code} onClick={()=>select(s)} aria-label={`${s.name} 살펴보기`}><span className="company-mark" style={{background:s.color}}>{s.initial}</span><span><strong>{s.name}</strong><small>{reason}</small><p>{companyBriefs[s.code].does}</p></span><ArrowRight size={18}/></button>)}</div> : <p className="simple-no-related">연결된 상장사가 없어요.</p>}</section>
+   </>}
+   <footer className="simple-footer">주까. <span>판단에 필요한 만큼만.</span><small>시세와 공시는 표시된 출처와 기준일을 참고하세요.</small></footer>
+   </main>
+   {view==='explore' && <StockRail stock={stock} saved={saved} onSelect={select}/>}
+  </div>
+  {dialog && <Modal title={dialog.type==='term'?`${dialog.term} 쉽게 이해하기`:dialog.type==='guide'?'주까 이용 가이드':'재무 자료의 근거'} onClose={closeDialog}>{dialog.type==='term'?<div className="term-content"><h3>{glossary[dialog.term].title}</h3><p>{glossary[dialog.term].description}</p><div className="term-note"><p>{glossary[dialog.term].note}</p></div><button className="primary-button" onClick={closeDialog}>이제 이해했어요</button></div>:dialog.type==='guide'?<div className="guide-sheet">
+    <ol><li><strong>종목 찾기</strong><p>종목명이나 코드를 입력한 뒤 검색 결과를 선택하세요.</p></li>
+    <li><strong>숫자와 근거 읽기</strong><p>핵심 지표와 재무 차트에서 실적을 확인하고, 실적 원문을 열어보세요.</p></li>
+    <li><strong>시세와 소식 확인하기</strong><p>주가 차트에서 기간을 바꾸고 관련 뉴스에서 기업 소식을 확인하세요.</p></li></ol>
+   </div>:<AnalysisSources company={stock.name} report={financials.at(-1)}/>}</Modal>}
+ </div>;
 }

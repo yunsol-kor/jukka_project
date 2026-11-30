@@ -1,33 +1,10 @@
 # 주까 | 주식을 까보다
 
-주식 초보자가 재무정보와 기업 분석을 쉽게 읽을 수 있도록 만든 웹사이트 초안입니다. 제품 요구사항은 [PRD](PRD.md)에 정리했습니다.
+React·Vite 종목 화면와 Vercel Functions를 함께 실행합니다. 기본 화면은 기업 설명, 거래소 일봉, 공시 재무 차트와 관심종목을 제공하며 뉴스 & 인사이트에서 뉴스·해외 주식·주간 리포트를 선택할 수 있습니다.
 
-## 구현 범위
+## 실행과 배포
 
-- 종목명·코드 검색과 5개 예시 기업 상세 화면
-- 연간·분기 재무 그래프, 데이터 표, 용어 설명
-- 긍정·주의 요인과 분석 근거를 확인하는 예시 AI 분석
-- 브라우저에 저장되는 관심 종목, 투자 사전, 관련 뉴스 검색 링크
-- 반응형 화면, 키보드 검색·탭 이동, 모달 초점 관리
-- Spring Boot 공개 종목 API, 회원가입·로그인과 JWT 발급·검증
-- 사용자별 관심 종목 API와 접근 권한 검사
-
-**시세·재무·뉴스 콘텐츠·AI 설명은 고정 예시 데이터입니다.** 실제 공시·시세·뉴스·LLM API는 연결하지 않았습니다. 프런트엔드는 독립적인 데모로 실행되며 백엔드 회원 인증·관심 종목 API와의 화면 연동은 후속 작업입니다. AWS 배포는 진행하지 않았습니다.
-
-## 기술 구성
-
-| 영역 | 구성 |
-| --- | --- |
-| 화면 | React 19, TypeScript, Vite |
-| 서버 | Java 21, Spring Boot 3.5 |
-| 인증 | Spring Security, JWT (HS256, 15분 유효) |
-| DB | 운영 PostgreSQL, 로컬 데모·테스트 H2 |
-| 배포 대상 | AWS |
-| 테스트 | Vitest, Testing Library, JUnit, Spring MockMvc |
-
-## 프런트엔드 실행
-
-Node.js 22.12 이상과 npm을 준비한 뒤 실행합니다.
+Node 22.12 이상에서 다음 명령을 실행합니다.
 
 ```sh
 cd frontend
@@ -35,21 +12,35 @@ npm ci
 npm run dev
 ```
 
-기본 주소: http://127.0.0.1:5173
+Vercel의 Root Directory는 `frontend`, Build Command는 `npm run build`, Output Directory는 `dist`입니다. 개발 서버에서도 같은 API 핸들러를 실행합니다. Google 로그인 테스트 시 브라우저에서 여는 주소를 APP_ORIGIN과 일치시키세요. UI 테스트는 `npm test`로 실행합니다.
 
-```sh
-npm test
-npm run build
-npm run preview
-```
+## 외부 서비스 연결
 
-백엔드 `/api` 요청은 개발 서버에서 `http://localhost:8080`으로 프록시됩니다. 현재 화면은 로컬 fixture를 사용하므로 서버 없이도 둘러볼 수 있습니다.
+`frontend/.env.example`을 로컬에서는 `.env.local`로 복사하고, 배포 환경에서는 기존 Vercel 프로젝트에 해당 변수를 설정합니다. 표의 키는 모두 서버에서 읽습니다.
 
-## 백엔드 실행
+| 기능 | 설정과 동작 |
+| --- | --- |
+| Google 계정 | Google Cloud에서 웹 애플리케이션 OAuth 클라이언트를 만들고 승인된 리디렉션 URI로 `APP_ORIGIN/api/account?action=callback`을 등록합니다. APP_ORIGIN에는 실제 주소를 끝 슬래시 없이 입력합니다. GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, 임의의 32자 이상 SESSION_SECRET을 설정하면 로그인, 세션 복원, 로그아웃을 사용할 수 있습니다. |
+| 국내 뉴스·AI | NAVER_CLIENT_ID와 NAVER_CLIENT_SECRET은 네이버 검색 API의 뉴스 제목·발췌를 가져옵니다. Google 로그인, Redis, OPENAI_API_KEY를 연결하면 출처 번호가 있는 분석을 생성합니다. 모델은 OPENAI_MODEL로 설정할 수 있습니다. |
+| 국내 공시 | DART_API_KEY로 OpenDART의 분기·반기·연간 연결 재무제표를 조회합니다. 자료가 있는 기업은 별도 공시 실적 표와 원문 링크가 열립니다. AI 기업 분석은 여기 표시된 공시 수치를 기간과 함께 사용합니다. |
+| 국내 종목 검색·시세 | TWELVE_DATA_KEY에 한국 거래소 일봉 조회 권한이 있는 Twelve Data 키를 설정합니다. 검색은 종목 코드와 공급자가 제공하는 종목명을 지원하며, 기본 종목은 한글 이름으로도 검색됩니다. 일봉과 종가에는 데이터 기준일을 표시합니다. |
+| 미국 주식 | SEC_USER_AGENT에 서비스 이름과 연락 가능한 이메일을 지정하면 애플·마이크로소프트 공시를, TWELVE_DATA_KEY를 지정하면 기준일이 있는 달러 시세를 조회합니다. |
+| 주간 이메일 | Google 로그인, Redis, 네이버 뉴스, OpenAI에 더해 RESEND_API_KEY, 검증된 발신 주소 REPORT_FROM, CRON_SECRET을 설정합니다. 구독을 선택한 계정에 월요일 오전 9시(한국 시간) Vercel Cron이 분석·출처를 전송합니다. 재실행 시 같은 날의 리포트와 발송 기록을 재사용합니다. |
 
-Java 21과 Maven 3.9 이상을 준비합니다. `JWT_SECRET`은 UTF-8 기준 최소 32바이트의 충분히 무작위인 값으로 설정해야 합니다. 저장소에 실제 키를 커밋하지 마세요.
+시세·뉴스·실적은 출처가 확인된 자료를 사용합니다. 공급자 설정이 없거나 조회에 실패하면 해당 카드에 조회 상태와 원문 링크를 표시합니다. 기본 종목 5개의 2026년 3분기 실적은 각 기업의 공식 자료에서도 확인할 수 있습니다. 관심종목은 방문자와 Google 계정별로 이 브라우저에 저장됩니다. 기존 Supabase 스키마와 어댑터는 저장소에 보관되어 있으며 현재 화면은 Supabase 없이 실행됩니다.
 
-PowerShell 예시:
+## 공공데이터포털 국내 시세 연결
+
+`frontend/.env.local`의 `DATA_GO_KR_SERVICE_KEY`에 [공공데이터포털 일반 인증키](https://www.data.go.kr/data/15094808/openapi.do)를 입력하고 개발 서버를 다시 시작합니다. 로컬 주소에 바인딩된 개발 서버(http://localhost:5173)에서 종목명·코드 검색과 국내 일봉·종가 조회에 사용합니다. 정적 HTML 미리보기에서는 전체 종목 API를 호출할 수 없습니다. 운영에서는 사용자에게 공개할 수 있는 시세 공급자를 별도로 설정합니다.
+
+차트와 검색 결과에는 금융위원회·공공데이터포털 출처 및 [공공누리 제4유형](https://www.kogl.or.kr/info/licenseType4.do)을 표시합니다. 한국거래소 원천 시세는 다음 영업일 갱신 자료입니다. 공개 배포 시에는 데이터 제공 페이지에 기재된 제3자 제공 조건을 확인하세요.
+
+## 별도 Spring Boot API 실행
+
+
+Spring은 Java 21과 Maven 3.9 이상을 사용합니다. `JWT_SECRET`은 UTF-8 최소 32바이트의 무작위 값이 필요합니다. `.env.example`은 변수 목록일 뿐이며 Spring이 이 파일을 자동으로 읽지 않으므로 실행 셸/호스팅 환경에 설정해야 합니다.
+
+PowerShell 예시(로컬 셸에서만 키 생성):
 
 ```powershell
 $jwtBytes = New-Object byte[] 48
@@ -61,62 +52,16 @@ cd backend
 mvn spring-boot:run
 ```
 
-기본 `demo` 프로필은 메모리 H2를 사용합니다. 서버 종료 시 회원·관심 종목이 초기화됩니다.
+기본 주소는 http://localhost:8080 이며 H2 데모 데이터는 서버 종료 시 초기화됩니다.
 
-```sh
-cd backend
-mvn test
-mvn package
-```
-
-테스트에서는 테스트 전용 JWT 키를 별도로 사용합니다.
-
-### API
-
-| 메서드 | 경로 | 설명 |
+| 메서드 | API | 역할 |
 | --- | --- | --- |
-| GET | `/api/health` | 실행 상태와 데모 데이터 모드 |
-| GET | `/api/stocks?q=삼성` | 종목 검색 |
-| GET | `/api/stocks/005930` | 종목 상세, 예시 데이터 여부·기준기간 |
-| POST | `/api/auth/register` | 이메일·비밀번호로 가입, 액세스 토큰 발급 |
-| POST | `/api/auth/login` | 로그인, 액세스 토큰 발급 |
-| GET | `/api/me/watchlist` | 인증 사용자의 관심 종목 코드 목록 |
-| PUT | `/api/me/watchlist/{code}` | 관심 종목 추가 |
-| DELETE | `/api/me/watchlist/{code}` | 관심 종목 삭제 |
+| GET | `/api/health` | 실행 상태·예시 데이터 모드 |
+| GET | `/api/stocks?q=삼성`, `/api/stocks/005930` | 공개 종목 검색·상세 |
+| POST | `/api/auth/register`, `/api/auth/login` | `email`, `password`로 가입·로그인, JWT 발급 |
+| GET | `/api/me/watchlist` | 로그인 사용자의 관심종목 |
+| PUT / DELETE | `/api/me/watchlist/{code}` | 관심종목 추가·삭제 |
 
-인증 요청 본문은 `email`, `password` 필드를 사용합니다. 비밀번호는 8~64자이며 BCrypt 해시로 저장합니다. 보호된 경로에는 `Authorization: Bearer <accessToken>` 헤더가 필요합니다. 현재 리프레시 토큰·서버 측 로그아웃·비밀번호 복구는 구현하지 않았습니다.
+보호 API에는 `Authorization: Bearer <accessToken>`이 필요합니다. 비밀번호는 8~64자이고 BCrypt로 저장합니다. 자체 JWT 유효기간은 15분이며 리프레시 토큰·비밀번호 복구는 구현하지 않았습니다.
 
-### PostgreSQL 및 운영 전환
-
-`SPRING_PROFILES_ACTIVE=prod`와 다음 환경변수가 필요합니다.
-
-- `DATABASE_URL`: PostgreSQL JDBC URL
-- `DATABASE_USERNAME`, `DATABASE_PASSWORD`
-- `JWT_SECRET`
-- `CORS_ORIGIN`: 배포 프런트엔드의 정확한 HTTPS origin
-
-운영 프로필은 `ddl-auto=validate`입니다. 운영용 스키마 마이그레이션은 아직 제공하지 않으므로 배포 전에 작성·적용해야 합니다. API 요청 제한, 인증 남용 방지, HTTPS, 비밀 관리, DB 백업 및 실제 데이터 검증도 운영 전 작업입니다.
-
-## Red → Green → Refactor
-
-- Red: 빈 화면을 대상으로 핵심 과업 8개가 실패하는 것을 확인했습니다. Spring 테스트도 애플리케이션 구현 전 실패를 확인했습니다.
-- Green: 화면 과업 8개와 API·권한 테스트 6개가 통과했습니다.
-- 구조 정리: 검색·재무 차트·모달을 공통 컴포넌트로 분리하고 데이터 fixture와 화면을 구분했습니다.
-
-테스트 범위는 검색·빈 결과·관심 종목 지속성·기간 전환·용어·근거·모달 초점 복원, 공개 API·404·인증 필요·사용자별 데이터 격리·잘못된 토큰 거부입니다. 실제 PostgreSQL, 외부 금융 API, LLM과 AWS 배포는 검증 범위에 포함되지 않습니다.
-
-## 폴더 구조
-
-```text
-frontend/
-  src/components/   검색, 차트, 모달
-  src/test/         사용자 과업 테스트
-  src/data.ts       데모 fixture와 용어
-backend/
-  src/main/java/    REST API, 인증, 저장소
-  src/main/resources/  프로필 설정과 예시 데이터
-  src/test/java/    API·권한 테스트
-PRD.md
-```
-
-로컬 런타임·의존성·빌드 결과·비밀 환경파일은 `.gitignore`로 제외합니다. 화면의 외부 링크는 관련 뉴스 검색이나 공시 서비스 홈이며 검증된 개별 공시 근거 링크가 아닙니다.
+운영 Spring 서버에는 `SPRING_PROFILES_ACTIVE=prod`, PostgreSQL JDBC `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `JWT_SECRET`, 배포 프런트엔드의 정확한 HTTPS origin인 `CORS_ORIGIN`이 필요합니다. 별도 Java 호스팅, Spring용 DB 스키마 준비, HTTPS와 운영 비밀 관리가 필요합니다. AWS 배포는 이번에 수행하지 않았습니다.
