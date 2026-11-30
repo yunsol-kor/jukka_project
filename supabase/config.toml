@@ -1,0 +1,5 @@
+project_id = "jukka"
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]

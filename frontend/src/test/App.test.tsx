@@ -8,7 +8,7 @@ describe('주까 핵심 사용자 과업', () => {
     render(<App />);
     expect(screen.getByText(/예시 데이터로 둘러보는/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '삼성전자' })).toBeInTheDocument();
-    expect(screen.getAllByText(/2024\.12/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/2024년/).length).toBeGreaterThan(0);
   });
 
   it('종목 코드로 검색하고 선택한 종목의 상세 정보를 연다', async () => {
@@ -37,6 +37,7 @@ describe('주까 핵심 사용자 과업', () => {
 
   it('기간을 바꾸면 재무 표의 기간과 값이 바뀐다', async () => {
     const user = userEvent.setup(); render(<App />);
+    await user.click(screen.getByRole('button', { name: '숫자·공시 더 보기' }));
     await user.click(screen.getByRole('button', { name: '분기별' }));
     await user.click(screen.getByText('수치로 자세히 보기'));
     const table = screen.getByRole('table', { name: '재무 실적 데이터' });
@@ -46,6 +47,7 @@ describe('주까 핵심 사용자 과업', () => {
 
   it('재무 용어 설명을 열고 닫는다', async () => {
     const user = userEvent.setup(); render(<App />);
+    await user.click(screen.getByRole('button', { name: '숫자·공시 더 보기' }));
     await user.click(screen.getByRole('button', { name: 'PER 용어 설명' }));
     expect(screen.getByRole('dialog', { name: 'PER 쉽게 이해하기' })).toHaveTextContent('주가수익비율');
     await user.click(screen.getByRole('button', { name: '닫기' }));
@@ -62,6 +64,7 @@ describe('주까 핵심 사용자 과업', () => {
 
   it('모달에서 Escape를 누르면 닫히고 원래 버튼에 초점이 돌아온다', async () => {
     const user = userEvent.setup(); render(<App />);
+    await user.click(screen.getByRole('button', { name: '숫자·공시 더 보기' }));
     const trigger = screen.getByRole('button', { name: 'PER 용어 설명' });
     await user.click(trigger); await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
