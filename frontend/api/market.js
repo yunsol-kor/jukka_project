@@ -2,7 +2,7 @@ import {marketHeadlines} from '../server/marketHeadlines.js';
 import {newsAnalysis} from '../server/newsAnalysis.js';
 import { financials } from '../server/financials.js';
 import { naverFinancials } from '../server/naverFinancials.js';
-import { redis, session, shared, canMail } from '../server/services.js';
+import { redis, authenticatedUser, shared, canMail } from '../server/services.js';
 import { companies, headlines, analyze } from '../server/research.js';
 import {stockNews} from '../server/domesticMarket.js';
 import directory from '../src/domestic.json' with {type:'json'};
@@ -21,7 +21,6 @@ export default async function handler(req,res) {
       return res.json({rows:await naverFinancials(code)});
     } catch {return res.status(502).json({error:'재무 자료 제공처에 연결할 수 없어요. 다시 조회해 주세요.'});}
   }
-  const user = session(req);
   if (topic==='news' && req.method==='GET' && typeof code==='string' && /^[0-9][0-9A-Z]{5}$/.test(code)) {
     try { return res.json({rows:await stockNews(code)}); }
     catch {
@@ -34,9 +33,11 @@ export default async function handler(req,res) {
   }
   if (!codes.includes(code)) return res.status(400).end();
   const write = req.method === 'POST';
-  if (write && (!user || req.headers.origin !== process.env.APP_ORIGIN)) return res.status(403).end();
+  if (write && req.headers.origin !== process.env.APP_ORIGIN) return res.status(403).end();
   if (!write && req.method !== 'GET') return res.status(405).end();
   try {
+    const user = write || topic === 'weekly' ? await authenticatedUser(req) : null;
+    if (write && !user) return res.status(403).end();
     if (!shared()) return res.status(503).end();
     if (['analysis','company'].includes(topic) && write && companies[code] && process.env.OPENAI_API_KEY) {
       const key = 'jukka:'+topic+':'+code+(topic==='company'?':periods-v2':'');

@@ -16,18 +16,27 @@ Vercel의 Root Directory는 `frontend`, Build Command는 `npm run build`, Output
 
 ## 외부 서비스 연결
 
-`frontend/.env.example`을 로컬에서는 `.env.local`로 복사하고, 배포 환경에서는 기존 Vercel 프로젝트에 해당 변수를 설정합니다. 표의 키는 모두 서버에서 읽습니다.
+`frontend/.env.example`을 로컬에서는 `.env.local`로 복사하고, 배포 환경에서는 기존 Vercel 프로젝트에 해당 변수를 설정합니다. `VITE_SUPABASE_URL`과 `VITE_SUPABASE_PUBLISHABLE_KEY`는 브라우저에서 사용합니다. 다른 키는 서버에서 읽습니다.
 
 | 기능 | 설정과 동작 |
 | --- | --- |
-| Google 계정 | Google Cloud에서 웹 애플리케이션 OAuth 클라이언트를 만들고 승인된 리디렉션 URI로 `APP_ORIGIN/api/account?action=callback`을 등록합니다. APP_ORIGIN에는 실제 주소를 끝 슬래시 없이 입력합니다. GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, 임의의 32자 이상 SESSION_SECRET을 설정하면 로그인, 세션 복원, 로그아웃을 사용할 수 있습니다. |
+| Google 계정 | Supabase 환경 변수를 설정하고 아래 Google 로그인 설정을 완료하면 로그인, 세션 복원, 로그아웃을 사용할 수 있습니다. |
 | 국내 뉴스·AI | NAVER_CLIENT_ID와 NAVER_CLIENT_SECRET은 네이버 검색 API의 뉴스 제목·발췌를 가져옵니다. Google 로그인, Redis, OPENAI_API_KEY를 연결하면 출처 번호가 있는 분석을 생성합니다. 모델은 OPENAI_MODEL로 설정할 수 있습니다. |
 | 국내 공시 | DART_API_KEY로 OpenDART의 분기·반기·연간 연결 재무제표를 조회합니다. 자료가 있는 기업은 별도 공시 실적 표와 원문 링크가 열립니다. AI 기업 분석은 여기 표시된 공시 수치를 기간과 함께 사용합니다. |
 | 국내 종목 검색·시세 | TWELVE_DATA_KEY에 한국 거래소 일봉 조회 권한이 있는 Twelve Data 키를 설정합니다. 검색은 종목 코드와 공급자가 제공하는 종목명을 지원하며, 기본 종목은 한글 이름으로도 검색됩니다. 일봉과 종가에는 데이터 기준일을 표시합니다. |
 | 미국 주식 | SEC_USER_AGENT에 서비스 이름과 연락 가능한 이메일을 지정하면 애플·마이크로소프트 공시를, TWELVE_DATA_KEY를 지정하면 기준일이 있는 달러 시세를 조회합니다. |
 | 주간 이메일 | Google 로그인, Redis, 네이버 뉴스, OpenAI에 더해 RESEND_API_KEY, 검증된 발신 주소 REPORT_FROM, CRON_SECRET을 설정합니다. 구독을 선택한 계정에 월요일 오전 9시(한국 시간) Vercel Cron이 분석·출처를 전송합니다. 재실행 시 같은 날의 리포트와 발송 기록을 재사용합니다. |
 
-시세·뉴스·실적은 출처가 확인된 자료를 사용합니다. 공급자 설정이 없거나 조회에 실패하면 해당 카드에 조회 상태와 원문 링크를 표시합니다. 기본 종목 5개의 2026년 3분기 실적은 각 기업의 공식 자료에서도 확인할 수 있습니다. 관심종목은 방문자와 Google 계정별로 이 브라우저에 저장됩니다. 기존 Supabase 스키마와 어댑터는 저장소에 보관되어 있으며 현재 화면은 Supabase 없이 실행됩니다.
+시세·뉴스·실적은 출처가 확인된 자료를 사용합니다. 공급자 설정이 없거나 조회에 실패하면 해당 카드에 조회 상태와 원문 링크를 표시합니다. 기본 종목 5개의 2026년 3분기 실적은 각 기업의 공식 자료에서도 확인할 수 있습니다. 관심종목은 방문자와 Google 계정별로 이 브라우저에 저장됩니다.
+
+### Supabase Google 로그인
+
+1. `frontend/.env.local` 또는 Vercel에 프로젝트 URL과 `sb_publishable_` 키를 각각 `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`로 설정합니다. `APP_ORIGIN`에는 브라우저에서 사용할 주소를 끝 슬래시 없이 설정합니다.
+2. Google Cloud의 웹 OAuth 클라이언트에 앱 주소를 승인된 JavaScript 원본으로 추가합니다. 승인된 리디렉션 URI에는 Supabase Google 공급자 화면에 표시된 콜백 URL(`https://<project-ref>.supabase.co/auth/v1/callback`)을 추가합니다.
+3. Supabase Authentication에서 Google 공급자를 활성화하고 Google 클라이언트 ID와 비밀 키를 등록합니다. URL Configuration의 Site URL은 배포 앱 주소로 설정합니다. Redirect URLs에는 개발 주소 `http://localhost:5173/`와 필요한 배포 주소를 등록합니다.
+4. 개발 서버를 재시작하거나 앱을 다시 배포한 뒤, 설정한 주소에서 `Google 계정으로 계속하기`를 선택합니다. [Supabase Google 설정 문서](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+
+Supabase 환경 변수 두 값이 비어 있는 기존 배포에서는 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`으로 직접 로그인할 수 있습니다. 이때 Google Cloud에 등록할 콜백은 `APP_ORIGIN/api/account?action=callback`입니다.
 
 ## 공공데이터포털 국내 시세 연결
 

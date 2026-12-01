@@ -1,8 +1,9 @@
-import { render,screen,within } from '@testing-library/react';
+import { act,render,screen,within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { it, expect, vi } from 'vitest';
 import App from '../App';
 import { IdentityProvider } from '../account';
+import type { AuthChangeEvent, Session, SupabaseClient } from '@supabase/supabase-js';
 
 it('Google 연결 환경에서 인증 시작 링크를 제공한다',async()=>{
   vi.spyOn(globalThis,'fetch').mockImplementation(async input=>new Response(JSON.stringify(String(input)==='/api/account'?{enabled:true,user:null,shared:false,mail:false}:{rows:[]})));
@@ -15,6 +16,45 @@ it('Google 연결 환경에서 인증 시작 링크를 제공한다',async()=>{
   expect(screen.getByRole('link',{name:'Google 계정으로 계속하기'})).toHaveAttribute('href','/api/account?action=login');
   await userEvent.keyboard('{Escape}');
   expect(login).toHaveFocus();
+});
+
+it('Supabase로 Google 로그인을 시작하고 로그인 상태와 로그아웃을 반영한다',async()=>{
+  vi.spyOn(globalThis,'fetch').mockImplementation(async input=>Response.json(String(input)==='/api/account'
+    ? {enabled:false,user:null,shared:false,mail:false} : {rows:[]}));
+  let notify!: (event: AuthChangeEvent, session: Session | null) => void;
+  const signInWithOAuth = vi.fn(async () => ({error:null}));
+  const signOut = vi.fn(async () => {notify('SIGNED_OUT',null);return {error:null};});
+  const client = {auth:{
+    onAuthStateChange(callback: typeof notify) {
+      notify = callback;
+      return {data:{subscription:{unsubscribe:vi.fn()}}};
+    },
+    signInWithOAuth,
+    signOut,
+  }} as unknown as SupabaseClient;
+
+  render(<IdentityProvider client={client}><App/></IdentityProvider>);
+  await userEvent.click(screen.getByRole('button',{name:'로그인'}));
+  const login = screen.getByRole('button',{name:'Google 계정으로 계속하기'});
+  expect(login).toBeDisabled();
+  act(()=>notify('INITIAL_SESSION',null));
+  await userEvent.click(login);
+  expect(signInWithOAuth).toHaveBeenCalledWith({provider:'google',options:{
+    redirectTo:window.location.origin+'/',queryParams:{prompt:'select_account'},
+  }});
+
+  act(()=>notify('SIGNED_IN',{
+    access_token:'access-token',refresh_token:'refresh-token',expires_in:3600,token_type:'bearer',
+    user:{
+      id:'test-user',aud:'authenticated',created_at:'2026-12-01',app_metadata:{provider:'google'},
+      email:'tester@example.com',user_metadata:{full_name:'테스트 사용자'},
+    },
+  }));
+  await userEvent.click(screen.getByRole('button',{name:'테스트 사용자'}));
+  expect(screen.getByRole('dialog',{name:'내 계정'})).toHaveTextContent('tester@example.com');
+  await userEvent.click(screen.getByRole('button',{name:'로그아웃'}));
+  expect(signOut).toHaveBeenCalledWith({scope:'local'});
+  expect(screen.getByRole('button',{name:'로그인'})).toBeInTheDocument();
 });
 
 it('API 검색 결과를 키보드로 선택하고 기준일이 있는 종가를 표시한다',async()=>{

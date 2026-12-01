@@ -22,6 +22,28 @@ export function session(req) {
   } catch { /* Missing or expired cookie. */ }
   return null;
 }
+export function supabaseAuthConfigured() {
+  return Boolean(process.env.VITE_SUPABASE_URL?.trim() && process.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim());
+}
+export async function authenticatedUser(req) {
+  if (!supabaseAuthConfigured()) return session(req);
+  const authorization = req.headers.authorization;
+  if (typeof authorization !== 'string' || !/^Bearer \S+$/i.test(authorization)) return null;
+
+  const url = process.env.VITE_SUPABASE_URL.trim().replace(/\/+$/, '');
+  const response = await fetch(`${url}/auth/v1/user`, {
+    headers: { authorization, apikey: process.env.VITE_SUPABASE_PUBLISHABLE_KEY.trim() },
+    signal: AbortSignal.timeout(5000),
+  });
+  if ([400, 401, 403].includes(response.status)) return null;
+  if (!response.ok) throw new Error('Supabase Auth unavailable');
+
+  const user = await response.json();
+  // Keep existing subscriptions keyed by the verified Google account ID.
+  const google = user.identities?.find(identity => identity.provider === 'google');
+  const sub = google?.identity_data?.sub;
+  return typeof sub === 'string' && sub && user.email && user.email_confirmed_at ? { sub, email: user.email } : null;
+}
 export async function redis(...command) {
   const response = await fetch(process.env.UPSTASH_REDIS_REST_URL, {
     method: 'POST', headers: { Authorization: 'Bearer ' + process.env.UPSTASH_REDIS_REST_TOKEN, 'Content-Type':'application/json' },

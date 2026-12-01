@@ -1,12 +1,20 @@
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
+import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { ArrowRight, Sparkles, ChartNoAxesCombined, UserRound } from 'lucide-react';
 import { Modal } from './components/Modal';
 type Account = {enabled:boolean; loading?: boolean; shared:boolean; mail:boolean; user: {name:string; email:string} | null};
+type Identity = Account & {
+  accessToken?: string;
+  signIn?: () => Promise<void>;
+  signOut?: () => Promise<void>;
+};
 const offline:Account = { enabled:false,shared:false,mail:false,user:null };
-const Context = createContext(offline);
+const Context = createContext<Identity>(offline);
 export const useIdentity = () => useContext(Context);
-export function IdentityProvider({children}:{children:ReactNode}) {
+export function IdentityProvider({children, client}:{children:ReactNode; client?:SupabaseClient | null}) {
   const [account,setAccount] = useState<Account>({...offline, loading:true});
+  const [session,setSession] = useState<Session | null>(null);
+  const [restoring,setRestoring] = useState(true);
   useEffect(() => {
     const controller = new AbortController();
     fetch('/api/account',{signal:controller.signal})
@@ -18,16 +26,76 @@ export function IdentityProvider({children}:{children:ReactNode}) {
       .catch(() => { if (!controller.signal.aborted) setAccount(offline); });
     return ()=>controller.abort();
   },[]);
-  return <Context.Provider value={account}>{children}</Context.Provider>;
+  useEffect(() => {
+    if (!client) return;
+    const { data: { subscription } } = client.auth.onAuthStateChange((_event, next) => {
+      setSession(next);
+      setRestoring(false);
+    });
+    return () => subscription.unsubscribe();
+  }, [client]);
+
+  if (!client) return <Context.Provider value={account}>{children}</Context.Provider>;
+
+  const email = session?.user.email;
+  const name = session?.user.user_metadata.full_name;
+  const identity: Identity = {
+    ...account,
+    enabled: !restoring,
+    loading: restoring,
+    user: email ? { email, name: typeof name === 'string' && name.trim() ? name : email } : null,
+    accessToken: session?.access_token,
+    async signIn() {
+      const { error } = await client.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: new URL('/',location.origin).href, queryParams: { prompt: 'select_account' } },
+      });
+      if (error) throw error;
+    },
+    async signOut() {
+      const { error } = await client.auth.signOut({ scope: 'local' });
+      if (error) throw error;
+    },
+  };
+  return <Context.Provider value={identity}>{children}</Context.Provider>;
 }
+
+function failedLogin() {
+  const query = new URLSearchParams(location.search);
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  return query.has('login') || query.has('error_code') || fragment.has('error_code');
+}
+
 export function AccountMenu() {
-  const {enabled,loading,user} = useIdentity();
-  const [open,setOpen] = useState(new URLSearchParams(location.search).has('login'));
-  const [message,setMessage] = useState(new URLSearchParams(location.search).has('login')?'로그인이 취소되었거나 만료됐어요. 다시 시도해 주세요.':'');
+  const {enabled,loading,user,signIn,signOut} = useIdentity();
+  const [open,setOpen] = useState(failedLogin);
+  const [message,setMessage] = useState(() => failedLogin()?'로그인이 취소되었거나 만료됐어요. 다시 시도해 주세요.':'');
+  const [busy,setBusy] = useState(false);
   const close = useCallback(()=>setOpen(false),[]);
+  async function login() {
+    if (!signIn) return;
+    setBusy(true);
+    setMessage('');
+    try { await signIn(); }
+    catch {
+      setMessage('Google 로그인을 시작하지 못했어요. 다시 시도해 주세요.');
+      setBusy(false);
+    }
+  }
   async function logout() {
-    try { if (!(await fetch('/api/account?action=logout',{method:'POST'})).ok) throw new Error(); location.assign('/'); }
+    setBusy(true);
+    setMessage('');
+    try {
+      if (signOut) {
+        await signOut();
+        close();
+      } else {
+        if (!(await fetch('/api/account?action=logout',{method:'POST'})).ok) throw new Error();
+        location.assign('/');
+      }
+    }
     catch {setMessage('로그아웃하지 못했어요. 다시 시도해 주세요.');}
+    finally {setBusy(false);}
   }
   const googleButtonText = <><img src="https://www.gstatic.com/images/branding/googleg/1x/googleg_standard_color_18dp.png" width="18" height="18" alt="" />Google 계정으로 계속하기</>;
   return <>
@@ -37,7 +105,7 @@ export function AccountMenu() {
         {user ? <>
           <div className="account-avatar" aria-hidden="true"><UserRound size={28}/></div>
           <p className="account-name">{user.name}</p><p>{user.email}</p>
-          <button className="account-secondary" onClick={logout}>로그아웃</button>
+          <button className="account-secondary" disabled={busy} onClick={logout}>로그아웃</button>
         </> : <>
           <div className="login-visual" aria-hidden="true">
             <div className="login-visual-orbit"/>
@@ -45,7 +113,9 @@ export function AccountMenu() {
             <span className="login-bookmark"><Sparkles size={29} strokeWidth={1.7}/></span>
           </div>
           <div className="login-intro"><h3>주식 정보부터<br/>AI 분석까지, 한눈에.</h3><p>시세와 기업 뉴스, AI가 짚어주는<br/>종목별 기대 요인과 위험을 살펴보세요.</p></div>
-          {enabled
+          {signIn
+            ? <button className="google-button" disabled={!enabled || busy} onClick={login}>{googleButtonText}</button>
+            : enabled
             ? <a className="google-button" href="/api/account?action=login">{googleButtonText}</a>
             : <button className="google-button" disabled>{googleButtonText}</button>}
           {loading ? <small role="status">로그인 연결을 확인 중이에요.</small>

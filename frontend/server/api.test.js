@@ -9,6 +9,8 @@ function response() {
 }
 beforeEach(()=>{
   for (const [key,value] of Object.entries({APP_ORIGIN:'https://demo.example',GOOGLE_CLIENT_ID:'test',GOOGLE_CLIENT_SECRET:'test',SESSION_SECRET:'x'.repeat(40)}))vi.stubEnv(key,value);
+  vi.stubEnv('VITE_SUPABASE_URL','');
+  vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY','');
 });
 afterEach(()=>{vi.unstubAllEnvs();vi.unstubAllGlobals();});
 it('Google 콜백의 state를 확인하고 검증된 Google 이메일에 세션을 발급한다',async()=>{
@@ -38,6 +40,47 @@ it('만료 세션, 외부 도메인 작성, 비인가 주간 발송을 거절한
     expect(res.code).toBe(403);
   }
   const res=response();await weekly({headers:{}},res);expect(res.code).toBe(401);
+});
+
+it('Supabase에서 검증한 Google 계정으로 기존 주간 리포트 구독을 사용한다',async()=>{
+  const supabaseUrl = 'https://auth.example/';
+  const redisUrl = 'https://redis.example';
+  const env = {
+    VITE_SUPABASE_URL:supabaseUrl,VITE_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_test',
+    UPSTASH_REDIS_REST_URL:redisUrl,UPSTASH_REDIS_REST_TOKEN:'test',
+    NAVER_CLIENT_ID:'test',NAVER_CLIENT_SECRET:'test',RESEND_API_KEY:'test',
+    REPORT_FROM:'test@example.com',CRON_SECRET:'test',OPENAI_API_KEY:'test',
+  };
+  for (const [key,value] of Object.entries(env)) vi.stubEnv(key,value);
+  const fetcher = vi.fn()
+    .mockResolvedValueOnce(new Response(null,{status:401}))
+    .mockResolvedValueOnce(Response.json({
+      id:'supabase-user',email:'test@example.com',email_confirmed_at:'2026-12-01',
+      identities:[{provider:'google',identity_data:{sub:'google-user'}}],
+    }))
+    .mockResolvedValueOnce(Response.json({result:1}))
+    .mockResolvedValueOnce(Response.json({result:1}));
+  vi.stubGlobal('fetch',fetcher);
+  const req = {method:'POST',query:{code:'005930',topic:'weekly'},body:{subscribe:true},headers:{
+    origin:'https://demo.example',cookie:'jukka_session='+sign({exp:Date.now()+100000,sub:'old-user'}),
+  }};
+
+  const missing = response();
+  await market(req,missing);
+  expect(missing.code).toBe(403);
+  expect(fetcher).not.toHaveBeenCalled();
+
+  const invalid = response();
+  await market({...req,headers:{...req.headers,authorization:'Bearer invalid'}},invalid);
+  expect(invalid.code).toBe(403);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+
+  const valid = response();
+  await market({...req,headers:{...req.headers,authorization:'Bearer valid'}},valid);
+  expect(fetcher.mock.calls[1][0]).toBe(supabaseUrl+'auth/v1/user');
+  expect(fetcher.mock.calls[1][1].headers).toEqual({authorization:'Bearer valid',apikey:'sb_publishable_test'});
+  expect(JSON.parse(fetcher.mock.calls[2][1].body)).toEqual(['HSET','jukka:weekly','google-user','test@example.com']);
+  expect(valid.value).toEqual({subscribed:true});
 });
 
 it('로컬 시세에 공공데이터포털 V2 응답을 사용하고 공개 핸들러에서는 키를 읽지 않는다', async () => {

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useIdentity } from '../account';
 import { filingPeriod, type Filing } from '../companyFilings';
 export function CompanyFilings({code,rows}:{code:string;rows:Filing[]}) {
-  const {user}=useIdentity();
+  const {user,accessToken}=useIdentity();
   const [analysis,setAnalysis]=useState('');
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
@@ -11,7 +11,7 @@ export function CompanyFilings({code,rows}:{code:string;rows:Filing[]}) {
   async function explain() {
     setBusy(true);setError('');
     try {
-      const r=await fetch(endpoint+'company',{method:'POST'});
+      const r=await fetch(endpoint+'company',{method:'POST',headers:accessToken ? {Authorization:`Bearer ${accessToken}`} : undefined});
       if(!r.ok)throw Error();
       setAnalysis((await r.json()).summary);
     } catch {setError('기업 분석을 가져오지 못했어요. 다시 시도해 주세요.');}

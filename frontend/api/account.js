@@ -1,9 +1,10 @@
 import { randomBytes } from 'node:crypto';
-import { cookie, readCookie, session, sign, shared, canMail } from '../server/services.js';
+import { cookie, readCookie, session, sign, shared, canMail, supabaseAuthConfigured } from '../server/services.js';
 export default async function handler(req, res) {
   res.setHeader('Cache-Control','private, no-store');
   const env = process.env;
-  const enabled = Boolean(env.APP_ORIGIN && env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.SESSION_SECRET?.length >= 32);
+  const supabase = supabaseAuthConfigured();
+  const enabled = !supabase && Boolean(env.APP_ORIGIN && env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.SESSION_SECRET?.length >= 32);
   const action = req.query.action;
   if (action === 'logout' && req.method === 'POST' && req.headers.origin === env.APP_ORIGIN) {
     res.setHeader('Set-Cookie',cookie('jukka_session','',0));
@@ -11,7 +12,7 @@ export default async function handler(req, res) {
   }
   if (req.method !== 'GET') return res.status(405).end();
   if (!action) {
-    const user = session(req);
+    const user = supabase ? null : session(req);
     return res.json({ enabled, shared:shared(), mail:canMail(), user:user && {name:user.name,email:user.email} });
   }
   if (!enabled) return res.status(503).json({error:'Google 로그인 설정이 필요해요.'});
