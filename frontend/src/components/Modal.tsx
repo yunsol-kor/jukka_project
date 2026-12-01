@@ -4,7 +4,7 @@ import { X } from 'lucide-react';
 
 const focusable = 'button:not(:disabled), a[href], input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [tabindex="0"]';
 
-export function Modal({ title, icon, children, onClose }: { title: string; icon?: ReactNode; children: ReactNode; onClose: () => void }) {
+export function Modal({ title, icon, className = '', children, onClose }: { title: string; icon?: ReactNode; className?: string; children: ReactNode; onClose: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -41,7 +41,7 @@ export function Modal({ title, icon, children, onClose }: { title: string; icon?
     <div className="modal-backdrop workspace-overlay" onMouseDown={event => {
       if (event.target === event.currentTarget) onClose();
     }}>
-      <div className="modal workspace-dialog" ref={panel} role="dialog" aria-modal="true" aria-label={title}>
+      <div className={'modal workspace-dialog '+className} ref={panel} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-heading">
           <h2>{icon}{title}</h2>
           <button className="icon-button" aria-label="닫기" onClick={onClose}><X size={20} /></button>
