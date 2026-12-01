@@ -30,7 +30,7 @@ export function MarketBrowser({onSelect,onNews}:{onSelect:(c:Company)=>void;onNe
  }
  return <section className="dashboard">
   <div className="page-heading">
-   <div><span className="page-context">국내 주식</span><h1>오늘, 시장의 흐름</h1><p>움직이는 종목을 발견하고, 투자할 이유를 살펴보세요.</p></div>
+   <div><h1>국내 시장</h1></div>
    <div className="session-info"><span className={'session-pill '+(data?.status==='OPEN'?'is-open':'')}>{data?.status==='OPEN'?'장중':data?.status==='CLOSE'?'장 마감':'시장 정보'}</span><time>{new Date().toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'long'})}</time></div>
   </div>
   <div className="dashboard-layout">
@@ -45,11 +45,12 @@ export function MarketBrowser({onSelect,onNews}:{onSelect:(c:Company)=>void;onNe
     {data&&<>
      <div className="rank-table-wrap"><table className="rank-table">
       <colgroup><col className="rank-col"/><col className="company-col"/><col/><col/><col/></colgroup>
-      <thead><tr><th>순위</th><th>종목명</th><th>현재가</th><th>등락률</th><th>{valueLabel}</th></tr></thead>
+      <thead><tr><th>순위</th><th>종목명</th><th>현재가<span className="rank-compact"> · 등락률</span></th><th>등락률</th><th>{valueLabel}</th></tr></thead>
       <tbody>{data.rows.map((row,index)=><tr key={row.code}>
        <td className={'rank-number '+(index<3?'top-rank':'')}>{index+1}</td>
-       <td><button className="rank-company" onClick={()=>open(row.code)}><CompanyAvatar code={row.code} name={row.name}/><span><strong>{row.name}</strong><small>{row.code}<i/> {byCode.get(row.code)?.market}</small></span></button></td>
-       <td className="rank-price">{number(row.price)}<small>원</small></td>
+       <td><button className="rank-company" onClick={()=>open(row.code)}><CompanyAvatar code={row.code} name={row.name}/><span><strong>{row.name}</strong><small>{row.code}<i/> {byCode.get(row.code)?.market}</small></span></button>
+         <span className="rank-compact rank-activity">{metric==='value'?'거래대금 '+number(Math.round(row.value/1000000))+'백만원':'거래량 '+number(row.volume)+'주'}</span></td>
+       <td className="rank-price">{number(row.price)}<small>원</small><span className={'rank-compact rank-move '+(row.change>=0?'price-up':'price-down')}>{signed(row.change)}</span></td>
        <td><span className={'change-cell '+(row.change>=0?'price-up':'price-down')}>{signed(row.change)}</span></td>
        <td className="rank-metric">{metric==='value'?number(Math.round(row.value/1000000))+'백만':number(row.volume)+'주'}</td>
       </tr>)}</tbody>
@@ -60,7 +61,7 @@ export function MarketBrowser({onSelect,onNews}:{onSelect:(c:Company)=>void;onNe
     </>}
    </div>
    <aside className="dashboard-aside">
-    <section className="insight-entry"><span className="insight-icon"><Sparkles size={21}/></span><h2>뉴스를 읽고,<br/>종목의 다음을 생각해요.</h2><p>기대 요인부터 주의할 변화까지<br/>AI와 함께 살펴보세요.</p><button onClick={onNews}>시장 분석 살펴보기<ArrowUpRight size={16}/></button></section>
+    <section className="insight-entry"><span className="insight-icon"><Sparkles size={21}/></span><h2>시장 뉴스·AI 분석</h2><button onClick={onNews}>시장 분석 살펴보기<ArrowUpRight size={16}/></button></section>
     <section className="aside-card"><div className="card-heading"><div><BarChart3 size={17}/><h2>많이 거래되는 종목</h2></div></div><p className="aside-caption">전체 시장 · 당일 누적 거래량</p>
      {volume.failed&&<p className="aside-caption">거래량 정보를 가져오지 못했어요.</p>}
      {!volume.data&&!volume.failed&&<p className="aside-caption" role="status">거래량 조회 중</p>}

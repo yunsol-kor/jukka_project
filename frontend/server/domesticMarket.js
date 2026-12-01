@@ -1,4 +1,5 @@
 import directory from '../src/domestic.json' with {type:'json'};
+import { koreanDate, newsInPeriod } from './briefPeriod.js';
 const codes = new Set(directory.map(row=>row.code));
 const snapshots = new Map();
 async function loadMarket(market) {
@@ -33,14 +34,52 @@ export async function ranking(query) {
   const limit=Math.min(3000,Math.max(10,Number(query.limit)||10));
   return {rows:sorted.slice(0,limit),total:sorted.length,asOf,status};
 }
-export async function stockNews(code) {
-  const response=await fetch('https://m.stock.naver.com/api/news/stock/'+code+'?page=1&pageSize=10',{signal:AbortSignal.timeout(8000)});
-  if(!response.ok)throw Error('News unavailable');
-  const groups=await response.json();
-  const plain=s=>s?.replaceAll('&quot;','"').replaceAll('&#39;',"'").replaceAll('&amp;','&');
-  const name=directory.find(row=>row.code===code)?.name;
-  return groups.flatMap(group=>group.items||[]).filter(row=>!name||plain(row.title).replaceAll(' ','').includes(name.replaceAll(' ',''))).filter(row=>/^https?:\/\//.test(row.mobileNewsUrl)).slice(0,10).map(row=>{
-    const date=row.datetime?.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/);
-    return {title:plain(row.title),publisher:row.officeName,date:date?date[1]+'-'+date[2]+'-'+date[3]+'T'+date[4]+':'+date[5]+':00+09:00':undefined,url:row.mobileNewsUrl};
-  });
+function newsDate(value) {
+  const raw = String(value ?? '');
+  const parts = raw.match(/^(\d{4})(\d{2})(\d{2})(?:(\d{2})(\d{2})(\d{2})?)?$/);
+  const stamp = parts
+    ? `${parts[1]}-${parts[2]}-${parts[3]}T${parts[4] || '00'}:${parts[5] || '00'}:${parts[6] || '00'}+09:00`
+    : /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?$/.test(raw) ? raw.replace(' ', 'T') + '+09:00' : raw;
+  return Number.isFinite(Date.parse(stamp)) ? stamp : undefined;
+}
+
+export async function stockNews(code, period) {
+  const name = directory.find(row => row.code === code)?.name.replaceAll(' ', '').toLowerCase();
+  const pageSize = period ? 30 : 10;
+  const signal = AbortSignal.timeout(period ? 10000 : 8000);
+  const articles = new Map();
+  let previousTail;
+  for (let page = 1; page <= (period ? 5 : 1); page++) {
+    const url = 'https://m.stock.naver.com/api/news/stock/' + code + '?page=' + page + '&pageSize=' + pageSize;
+    let groups;
+    try {
+      const response = await fetch(url, {signal});
+      if (!response.ok) throw Error('News unavailable');
+      groups = await response.json();
+      if (!Array.isArray(groups)) throw Error('Invalid stock news');
+    } catch (error) {
+      if (period && newsInPeriod([...articles.values()], period).length) break;
+      throw error;
+    }
+    const items = groups.flatMap(group => group.items || []);
+    if (groups.length && !items.length) throw Error('Invalid stock news groups');
+    const dates = [];
+    for (const item of items) {
+      const date = newsDate(item.datetime);
+      if (date) dates.push(koreanDate(Date.parse(date)));
+      const title = item.title?.replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&amp;', '&');
+      if (!title || (name && !title.replaceAll(' ', '').toLowerCase().includes(name))) continue;
+      const url = item.mobileNewsUrl || (/^\d+$/.test(item.officeId) && /^\d+$/.test(item.articleId)
+        ? 'https://n.news.naver.com/mnews/article/' + item.officeId + '/' + item.articleId : '');
+      if (/^https?:\/\//.test(url)) articles.set(url, {title, publisher: item.officeName, date, url});
+    }
+    if (!period) break;
+    if (items.length && !dates.length) throw Error('Stock news dates unavailable');
+    const last = items.at(-1);
+    const tail = last && [last.datetime, last.title, last.articleId].join('|');
+    if (!last || tail === previousTail || dates.every(day => day < period.start) || newsInPeriod([...articles.values()], period).length >= 10) break;
+    previousTail = tail;
+  }
+  const rows = [...articles.values()];
+  return (period ? newsInPeriod(rows, period) : rows).slice(0, 10);
 }

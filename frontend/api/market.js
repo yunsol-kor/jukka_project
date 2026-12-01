@@ -1,3 +1,6 @@
+import { recentDisclosures } from '../server/recentDisclosures.js';
+import { briefPeriod, newsInPeriod } from '../server/briefPeriod.js';
+import { communityDigest, relatedDisclosures } from '../server/community.js';
 import {marketHeadlines} from '../server/marketHeadlines.js';
 import {newsAnalysis} from '../server/newsAnalysis.js';
 import { financials } from '../server/financials.js';
@@ -7,9 +10,50 @@ import { companies, headlines, analyze } from '../server/research.js';
 import {stockNews} from '../server/domesticMarket.js';
 import directory from '../src/domestic.json' with {type:'json'};
 const codes = Object.keys(companies);
+
+async function briefNews(stock) {
+  const period = briefPeriod();
+  let rows;
+  try {
+    rows = await stockNews(stock.code, period);
+    if (rows.length) return {period, rows};
+  } catch { /* Try the other sources below. */ }
+  if (process.env.NAVER_CLIENT_ID && process.env.NAVER_CLIENT_SECRET) {
+    try {
+      rows = newsInPeriod(await headlines(stock.name), period);
+      if (rows.length) return {period, rows};
+    } catch { /* Publisher feeds can still have a matching article. */ }
+  }
+  try {
+    const feed = await marketHeadlines();
+    const name = stock.name.replaceAll(' ', '').toLowerCase();
+    const matches = feed.rows.filter(row => row.title.replaceAll(' ', '').toLowerCase().includes(name));
+    const recent = newsInPeriod(matches, period).slice(0, 10);
+    if (recent.length) return {period, rows: recent};
+  } catch { /* Preserve a successful empty stock-specific lookup. */ }
+  if (rows) return {period, rows};
+  throw Error('Stock news unavailable');
+}
+
 export default async function handler(req,res) {
   res.setHeader('Cache-Control','private, no-store');
   const {code,topic} = req.query;
+  if (topic === 'disclosures' || topic === 'community' || (topic === 'news' && req.query.days === '7')) {
+    if (req.method !== 'GET') return res.status(405).end();
+    const stock = directory.find(row => row.code === code);
+    if (!stock) return res.status(400).end();
+    if (topic === 'news') {
+      try { return res.json(await briefNews(stock)); }
+      catch { return res.status(502).json({error:'뉴스 조회 실패'}); }
+    }
+    if (topic === 'disclosures') {
+      try { return res.json(await recentDisclosures(stock)); }
+      catch { return res.status(503).json({error:'공시 조회 실패'}); }
+    }
+    const [digest,filings] = await Promise.all([communityDigest(stock),recentDisclosures(stock).catch(()=>null)]);
+    const groups=digest.groups.map(group=>({...group,filings:relatedDisclosures(group.label,filings?.rows || [])}));
+    return res.json({...digest,groups,filingsAvailable:Boolean(filings)});
+  }
   if(topic==='digest'||topic==='marketDigest')return newsAnalysis(req,res);
   if(topic==='marketNews'){try{return res.json(await marketHeadlines());}catch{return res.status(503).json({error:'시장 뉴스 제공처에 연결할 수 없어요. 잠시 후 다시 조회해 주세요.'});}}
   if(topic==='financials' && req.method==='GET') {

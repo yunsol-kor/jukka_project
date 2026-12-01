@@ -6,7 +6,9 @@ import { stocks, type Stock } from '../data';
 
 export type ListedStock = { code: string; name: string; market: string; mic: string };
 
-export function Search({ onSelect, onListedSelect }: {
+const aliases: Record<string,string> = {삼전:'005930',삼전우:'005935',하닉:'000660',네이버:'035420',현차:'005380',엘엔솔:'373220'};
+export function Search({ onSelect, onListedSelect, recent=[] }: {
+  recent?: ListedStock[];
   onSelect: (stock: Stock) => void;
   onListedSelect: (stock: ListedStock) => void;
 }) {
@@ -16,7 +18,8 @@ export function Search({ onSelect, onListedSelect }: {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [remote, setRemote] = useState<{ query: string; rows: ListedStock[]; unavailable: boolean; source?: string }>();
-  const term = query.normalize('NFKC').trim();
+  const typed = query.normalize('NFKC').trim();
+  const term = Object.hasOwn(aliases,typed) ? aliases[typed] : typed;
   const normalized = term.replace(/\s+/g, '').toLowerCase();
   const staticPreview = location.protocol === 'file:';
   const canQuery = /[가-힣]/.test(term) || term.length >= 2;
@@ -28,8 +31,8 @@ export function Search({ onSelect, onListedSelect }: {
       .map(row => stocks.find(stock => stock.code === row.code) ?? row)
     : [];
   const found=new Set([...local,...extra].map(row=>row.code));
-  const catalogMatches=normalized?directory.filter(row=>!found.has(row.code)&&(row.name.toLowerCase().includes(normalized)||row.code.toLowerCase().includes(normalized))).slice(0,15):[];
-  const results = [...local, ...extra,...catalogMatches];
+  const catalogMatches=normalized?directory.filter(row=>!found.has(row.code)&&(row.name.replace(/\s+/g,'').toLowerCase().includes(normalized)||row.code.toLowerCase().includes(normalized))).slice(0,15):[];
+  const results = !term && recent.length ? recent : [...local, ...extra,...catalogMatches];
   const pending = canQuery && !staticPreview && remote?.query !== term;
   const unavailable = remote?.query === term && remote.unavailable;
   useEffect(() => {
@@ -64,7 +67,7 @@ export function Search({ onSelect, onListedSelect }: {
     <SearchIcon size={18} className="search-icon" />
     <input ref={input} aria-label="종목 검색" role="combobox" aria-autocomplete="list" aria-controls={open ? id : undefined}
       aria-expanded={open} aria-activedescendant={open && results[active] ? id + '-' + active : undefined}
-      placeholder="종목명 또는 코드 검색" value={query} onFocus={() => setOpen(true)}
+      placeholder="종목명·별칭·코드 검색" onClick={() => setOpen(true)} value={query} onFocus={() => setOpen(true)}
       onChange={event => { setQuery(event.target.value); setOpen(true); setActive(0); }}
       onKeyDown={event => {
         if (event.nativeEvent.isComposing) return;
@@ -79,7 +82,7 @@ export function Search({ onSelect, onListedSelect }: {
       }} />
     {query && <button className="search-clear" aria-label="검색어 지우기" onClick={() => { setQuery(''); setActive(0); input.current?.focus(); setOpen(true); }}><X size={15} /></button>}
     {open && <div className="search-results">
-      <p>{query ? '검색 결과' : '둘러볼 종목'}</p>
+      <p>{term ? '검색 결과' : recent.length ? '최근 본 종목' : '둘러볼 종목'}</p>
       <div role="listbox" id={id} aria-label="종목 검색 결과">{results.map((stock, index) => {
         const listed = 'mic' in stock;
         return <button type="button" tabIndex={-1} role="option" aria-selected={index === active} id={id + '-' + index} key={stock.code}
