@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useIdentity } from '../account';
 import type { Stock } from '../data';
 
-export function WeeklyReport({stock}: {stock: Stock}) {
+export function WeeklyReport({stock}: {stock: Pick<Stock,'code'|'name'>}) {
   const [subscribed,setSubscribed] = useState(false);
   const [message,setMessage] = useState('');
   const {user,mail} = useIdentity();

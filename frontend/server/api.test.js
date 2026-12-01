@@ -49,11 +49,6 @@ it('로컬 시세에 공공데이터포털 V2 응답을 사용하고 공개 핸�
   } }));
   vi.stubGlobal('fetch', fetcher);
   const req = {method:'GET',query:{code:'005930', mic:'XKRX'}};
-  const production = response();
-  await stocks(req, production);
-  expect(production.code).toBe(503);
-  expect(fetcher).not.toHaveBeenCalled();
-
   const detail = response();
   await handleStocks(req, detail, process.env.DATA_GO_KR_SERVICE_KEY);
   expect(fetcher.mock.calls[0][0].pathname).toBe('/1160100/GetStockSecuritiesInfoService_V2/getStockPriceInfo_V2');
@@ -66,4 +61,19 @@ it('로컬 시세에 공공데이터포털 V2 응답을 사용하고 공개 핸�
   await handleStocks({method:'GET',query:{q:'삼성'}}, search, process.env.DATA_GO_KR_SERVICE_KEY);
   expect(fetcher.mock.calls[1][0].searchParams.get('likeItmsNm')).toBe('삼성');
   expect(search.value.rows).toEqual([{code:'005930', name:'삼성전자', market:'KOSPI', mic:'XKRX'}]);
+});
+
+it('키가 없으면 공개 종목 검색과 일봉을 제공하고 잘못된 종목 코드를 거절한다', async () => {
+  vi.stubEnv('TWELVE_DATA_KEY','');
+  const fetcher=vi.fn().mockResolvedValueOnce(Response.json({items:[{code:'035720',name:'카카오',nationCode:'KOR',typeCode:'KOSPI'},{code:'US1',name:'overseas',nationCode:'USA',typeCode:'NASDAQ'}]}))
+    .mockResolvedValueOnce(new Response('<protocol><item data="20261201|100|110|90|105|1000"/><item data="20261130|95|100|90|99|1000"/><item data="20261129|0|0|0|0|0"/></protocol>'));
+  vi.stubGlobal('fetch',fetcher);
+  const search=response();await stocks({method:'GET',query:{q:'카카오'}},search);
+  expect(search.value).toEqual({rows:[{code:'035720',name:'카카오',market:'KOSPI',mic:'XKRX'}],source:'naver'});
+  const chart=response();await stocks({method:'GET',query:{code:'035720'}},chart);
+  expect(chart.value.bars.map(b=>b.close)).toEqual([99,105]);
+  expect(chart.value.source).toBe('naver');
+  const invalid=response();await stocks({method:'GET',query:{code:'../../bad',topic:'quote'}},invalid);
+  expect(invalid.code).toBe(400);
+  expect(fetcher).toHaveBeenCalledTimes(2);
 });

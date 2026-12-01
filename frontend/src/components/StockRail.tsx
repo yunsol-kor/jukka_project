@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import { Bookmark, ChevronDown, ListFilter } from 'lucide-react';
-import { stocks, type Stock } from '../data';
+import { type Stock } from '../data';
 
+import {directory,company,type Company} from '../domestic';
 export function StockRail({ stock, saved, onSelect }: {
-  stock: Stock;
+  stock: Pick<Stock,'code'|'name'>;
   saved: string[];
-  onSelect: (stock: Stock) => void;
+  onSelect: (stock: Company) => void;
 }) {
   const [filter, setFilter] = useState<'listed' | 'saved'>('listed');
   const [expanded, setExpanded] = useState(false);
-  const visible = stocks.filter(item => /^\d{6}$/.test(item.code) && (filter === 'listed' || saved.includes(item.code)));
+  const [limit,setLimit]=useState(8);
+  const choices=directory.filter(item=>filter==='listed'||saved.includes(item.code));
+  const visible=choices.slice(0,limit).map(company);
 
   return <aside className="stock-rail" aria-label="종목 탐색">
     <div className="stock-rail-heading">
@@ -34,7 +37,7 @@ export function StockRail({ stock, saved, onSelect }: {
             <span className="rail-company"><strong>{item.name}</strong><small>{item.code}</small></span>
           </button>
         </li>)}
-      </ul> : <p className="rail-empty">관심종목을 담으면 여기에 보여요.</p>}
+      {choices.length>limit&&<li><button onClick={()=>setLimit(n=>n+8)}>종목 더보기</button></li>}</ul> : <p className="rail-empty">관심종목을 담으면 여기에 보여요.</p>}
     </div>
   </aside>;
 }

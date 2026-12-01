@@ -4,7 +4,7 @@ export const companies = {
 };
 export async function headlines(name) {
   const query = new URLSearchParams({query:name,display:'5',sort:'date'});
-  const response = await fetch('https://openapi.naver.com/v1/search/news.json?'+query,{headers:{'X-Naver-Client-Id':process.env.NAVER_CLIENT_ID,'X-Naver-Client-Secret':process.env.NAVER_CLIENT_SECRET}});
+  const response = await fetch('https://openapi.naver.com/v1/search/news.json?'+query,{signal:AbortSignal.timeout(8000),headers:{'X-Naver-Client-Id':process.env.NAVER_CLIENT_ID,'X-Naver-Client-Secret':process.env.NAVER_CLIENT_SECRET}});
   if (!response.ok) throw new Error();
   function plain(s) { return s.replace(/<[^>]*>/g,'').replaceAll('&quot;','"').replaceAll('&amp;','&').replaceAll('&#39;',"'"); }
   return (await response.json()).items.map(n=>({title:plain(n.title),description:plain(n.description),url:n.originallink || n.link,date:n.pubDate})).filter(n=>/^https?:\/\//.test(n.url));

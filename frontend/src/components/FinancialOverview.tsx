@@ -4,33 +4,40 @@ import { formatPrice, type Term } from '../data';
 import { filingPeriod, filingSource, type Filing } from '../companyFilings';
 import { FinancialChart } from './FinancialChart';
 
-export function FinancialOverview({ company, reports, onSources, onTerm }: {
+export function FinancialOverview({ company, reports, loading, error, onRetry, onSources, onTerm }: {
   company: string;
   reports: Filing[];
-  onSources: () => void;
+  loading?: boolean;
+  error?: string;
+  onRetry?: () => void;
+  onSources: (report:Filing) => void;
   onTerm: (term: Term) => void;
 }) {
   const [mode, setMode] = useState<'quarterly' | 'annual'>();
-  const latest = reports.at(-1);
+  const newest = reports.at(-1);
   const annual = reports.filter(report => !report.quarter);
   const quarterly = reports.filter(report => report.quarter);
   const canSwitch = annual.length > 0 && quarterly.length > 0;
-  const selectedMode = canSwitch && mode ? mode : latest?.quarter ? 'quarterly' : 'annual';
+  const selectedMode = canSwitch && mode ? mode : newest?.quarter ? 'quarterly' : 'annual';
   const history = selectedMode === 'quarterly' ? quarterly : annual;
+  const latest = history.at(-1);
 
   return <section className="overview-finance live-finance" id="financial-overview">
     <div className="financial-overview-heading">
       <div><h3>숫자로 보는 기업</h3>
-        <p>{latest ? filingPeriod(latest) + ' · 연결 실적 · ' + filingSource(latest, company) : '연결 재무제표'}</p>
+        <p>{latest ? (latest.periodEnd ? latest.periodEnd+' 마감' : filingPeriod(latest)) + (latest.source==='naver'?' · 실적 · ':' · 연결 실적 · ') + filingSource(latest, company) : '재무 실적'}</p>
       </div>
-      <button className="source-action" onClick={onSources}>재무 근거 살펴보기 <ArrowRight size={15}/></button>
+      {latest && <button className="source-action" onClick={()=>onSources(latest)}>재무 근거 살펴보기 <ArrowRight size={15}/></button>}
     </div>
+    {loading && <p role="status">재무 자료 조회 중…</p>}
+    {error && <p role="alert">{error} {reports.length>0&&'아래는 확보된 마지막 자료예요.'} <button onClick={onRetry}>재무 다시 조회</button></p>}
+    {!loading&&!error&&!reports.length&&<p role="status">제공처에 등록된 매출·영업이익 자료가 없어요. <button onClick={onRetry}>재무 다시 조회</button></p>}
     <div className="metric-strip live-metrics" aria-label="핵심 실적">
       {(['매출액', '영업이익'] as const).map(term => {
         const amount = term === '매출액' ? latest?.revenue : latest?.profit;
         return <div key={term}>
           <span>{term}<button type="button" aria-label={term + ' 용어 설명'} onClick={() => onTerm(term)}><CircleHelp size={15}/></button></span>
-          {amount === undefined ? <small>조회 가능한 수치 없음</small> : <strong>{formatPrice(Number(amount.toFixed(2)))} <small>조 원</small></strong>}
+          {amount === undefined ? <small>{loading?'조회 중…':'자료 없음'}</small> : <strong>{formatPrice(Number((Math.abs(amount)<1?amount*10000:amount).toFixed(2)))} <small>{Math.abs(amount)<1?'억 원':'조 원'}</small></strong>}
         </div>;
       })}
     </div>
@@ -47,7 +54,7 @@ export function FinancialOverview({ company, reports, onSources, onTerm }: {
       }))}/>
     </div>}
     <div className="finance-glossary" aria-label="재무 용어">
-      {(['PER', 'PBR'] as const).map(term => <button key={term} aria-label={term + ' 용어 설명'} onClick={() => onTerm(term)}><CircleHelp size={14}/>{term}</button>)}
+      {(['PER', 'PBR','ROE','영업이익률'] as const).map(term => <button key={term} aria-label={term + ' 용어 설명'} onClick={() => onTerm(term)}><CircleHelp size={14}/>{term}</button>)}
     </div>
   </section>;
 }

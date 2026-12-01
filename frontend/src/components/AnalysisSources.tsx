@@ -10,9 +10,9 @@ export function AnalysisSources({ company, report }: { company: string; report?:
         <div><h3>{company} · {filingPeriod(report)}</h3><p>{filingSource(report, company)} · {filingDocument(report)}</p></div>
       </div>
       <dl>
-        <div><dt>재무 기준</dt><dd>{report.quarter ? '분기 연결 · 3개월' : '연간 연결'}</dd></div>
-        <div><dt>매출액</dt><dd>{formatPrice(Number(report.revenue.toFixed(2)))}조 원</dd></div>
-        <div><dt>영업이익</dt><dd>{formatPrice(Number(report.profit.toFixed(2)))}조 원</dd></div>
+        <div><dt>재무 기준</dt><dd>{report.source==='naver' ? (report.periodEnd+' 마감 · '+(report.quarter?'분기':'연간')+' 실적') : report.quarter ? '분기 연결 · 3개월' : '연간 연결'}</dd></div>
+        <div><dt>매출액</dt><dd>{formatPrice(Number((Math.abs(report.revenue)<1?report.revenue*10000:report.revenue).toFixed(2)))}{Math.abs(report.revenue)<1?'억 원':'조 원'}</dd></div>
+        <div><dt>영업이익</dt><dd>{formatPrice(Number((Math.abs(report.profit)<1?report.profit*10000:report.profit).toFixed(2)))}{Math.abs(report.profit)<1?'억 원':'조 원'}</dd></div>
         {report.date && <div><dt>{report.dateLabel ?? '발표일'}</dt><dd><time dateTime={report.date}>{report.date}</time></dd></div>}
       </dl>
       <a className="report-source" href={report.url} target="_blank" rel="noreferrer">

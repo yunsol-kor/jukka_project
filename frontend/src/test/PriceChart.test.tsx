@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import App from '../App';
@@ -15,6 +15,16 @@ function mockPrices() {
   });
 }
 describe('주가 흐름', () => {
+ it('확대 버튼 없이 휠로 확대하고 더블클릭으로 전체 구간을 복원한다', () => {
+  render(<PriceChart stock={{name:'삼성전자'}} prices={priceHistory(stocks[0])} source="twelve-data"/>);
+  const chart=screen.getByRole('img');
+  Object.defineProperty(chart,'getBoundingClientRect',{value:()=>({left:0,top:0,width:680,height:278})});
+  expect(screen.queryByRole('button',{name:'확대'})).not.toBeInTheDocument();
+  fireEvent.wheel(chart,{deltaY:-300,clientX:340});
+  expect(Number(chart.getAttribute('viewBox')!.split(' ')[2])).toBeLessThan(680);
+  fireEvent.doubleClick(chart);
+  expect(chart).toHaveAttribute('viewBox','0 0 680 278');
+ });
  it('공공 시세 차트의 출처와 이용조건을 표시한다', () => {
    render(<PriceChart stock={stocks[0]} prices={priceHistory(stocks[0])} source="data-go-kr"/>);
    expect(screen.getByRole('link',{name:/금융위원회 주식시세정보/})).toHaveAttribute('href','https://www.data.go.kr/data/15094808/openapi.do');
@@ -24,16 +34,16 @@ describe('주가 흐름', () => {
  it('시세 API 없이 예시 차트를 렌더링하지 않는다', async () => {
    vi.spyOn(globalThis,'fetch').mockResolvedValue(new Response(null,{status:503}));
    render(<App/>);
-   expect(await screen.findByText(/일봉을 불러오지 못했어요/)).toBeInTheDocument();
+   expect(await screen.findByText(/시세 연결 오류/)).toBeInTheDocument();
    expect(screen.queryByRole('region',{name:'주가 차트'})).not.toBeInTheDocument();
  });
  it('첫 화면에서 차트를 보여주고 기간·키보드 선택에 따라 가격을 바꾼다', async () => {
   mockPrices(); const user=userEvent.setup(); render(<App/>);
   const chart=await screen.findByRole('region',{name:'주가 차트'});
-  expect(within(chart).getByRole('img')).toHaveAccessibleName('삼성전자 1개월 주가 캔들 차트 · Twelve Data 일봉');
+  expect(within(chart).getByRole('img')).toHaveAccessibleName('삼성전자 1개월 주가 선 차트 · Twelve Data 일봉');
   expect(within(chart).getByRole('button',{name:'1개월'})).toHaveAttribute('aria-pressed','true');
   await user.click(within(chart).getByRole('button',{name:'1년'}));
-  expect(within(chart).getByRole('img')).toHaveAccessibleName('삼성전자 1년 주가 캔들 차트 · Twelve Data 일봉');
+  expect(within(chart).getByRole('img')).toHaveAccessibleName('삼성전자 1년 주가 선 차트 · Twelve Data 일봉');
   expect(within(chart).getByText(/단위: 원 · 주봉/)).toBeInTheDocument();
   const image=within(chart).getByRole('img'); image.focus();
   await user.keyboard('{ArrowLeft}');
@@ -46,8 +56,8 @@ describe('주가 흐름', () => {
   mockPrices(); const user=userEvent.setup(); render(<App/>);
   await user.click(screen.getByRole('button',{name:'SK하이닉스 살펴보기'}));
   const chart=await screen.findByRole('region',{name:'주가 차트'});
-  expect(within(chart).getByRole('img')).toHaveAccessibleName('SK하이닉스 1개월 주가 캔들 차트 · Twelve Data 일봉');
-  expect(within(chart).getByText('173,900')).toBeInTheDocument();
+  expect(within(chart).getByRole('img')).toHaveAccessibleName('SK하이닉스 1개월 주가 선 차트 · Twelve Data 일봉');
+  expect(within(chart).getByText('173,900',{selector:'strong'})).toBeInTheDocument();
  });
  it('예시 봉의 가격 범위와 주봉 집계 및 현재 가격 일치를 유지한다', () => {
   stocks.forEach(stock=>{

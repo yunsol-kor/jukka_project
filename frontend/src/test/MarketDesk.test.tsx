@@ -3,21 +3,13 @@ import userEvent from '@testing-library/user-event';
 import { it, expect, vi } from 'vitest';
 import App from '../App';
 import { IdentityProvider } from '../account';
-it('미국 종목과 운영 이메일 상태를 표시한다', async()=>{
-  const user=userEvent.setup();
-  render(<App/>);
-  await user.click(screen.getByRole('button',{name:'해외 주식'}));
-  await user.selectOptions(screen.getByLabelText('기업 선택'),'MSFT');
-  expect(screen.getByText(/NASDAQ/)).toBeInTheDocument();
-  await user.click(screen.getByRole('button',{name:'주간 리포트'}));
-  expect(screen.getByText('현재 이메일 구독을 사용할 수 없어요.')).toBeInTheDocument();
-});
+
 it('Google 연결 환경에서 인증 시작 링크를 제공한다',async()=>{
   vi.spyOn(globalThis,'fetch').mockImplementation(async input=>new Response(JSON.stringify(String(input)==='/api/account'?{enabled:true,user:null,shared:false,mail:false}:{rows:[]})));
   render(<IdentityProvider><App/></IdentityProvider>);
   const login=screen.getByRole('button',{name:'로그인'});
   await userEvent.click(login);
-  const dialog=screen.getByRole('dialog',{name:'주카에 로그인'});
+  const dialog=screen.getByRole('dialog',{name:'주까에 로그인'});
   expect(dialog.parentElement?.parentElement).toBe(document.body);
   expect(screen.getByRole('button',{name:'닫기'})).toHaveFocus();
   expect(screen.getByRole('link',{name:'Google 계정으로 계속하기'})).toHaveAttribute('href','/api/account?action=login');
@@ -73,5 +65,5 @@ it('전체 종목 조회 실패를 결과 없음과 구분하고 다시 조회�
   expect(screen.queryByText('검색 결과가 없어요')).not.toBeInTheDocument();
   failed=false;
   await userEvent.click(screen.getByRole('button',{name:'다시 조회'}));
-  expect(await screen.findByRole('option',{name:/에코프로/})).toBeInTheDocument();
+  expect(await screen.findByRole('option',{name:/에코프로086520|에코프로 086520/})).toBeInTheDocument();
 });

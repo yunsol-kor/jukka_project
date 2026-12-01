@@ -6,7 +6,7 @@ import App from '../App';
 describe('주까 핵심 사용자 과업', () => {
   it('공시 안내와 선택 종목의 기준일을 표시한다', () => {
     render(<App />);
-    expect(screen.getByText(/주가와 공시 실적을 한곳에서/)).toBeInTheDocument();
+    expect(screen.getByRole('heading',{name:'사업 설명'})).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '삼성전자' })).toBeInTheDocument();
     expect(screen.getAllByText(/2026년 3분기/).length).toBeGreaterThan(0);
   });
@@ -32,7 +32,7 @@ describe('주까 핵심 사용자 과업', () => {
     unmount(); render(<App />);
     expect(screen.getByRole('button', { name: '관심 종목에서 삭제' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /관심 종목 보기/ }));
-    expect(screen.getByRole('heading', { name: '내가 눈여겨보는 기업' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '관심종목' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /삼성전자 상세 보기/ })).toBeInTheDocument();
   });
 

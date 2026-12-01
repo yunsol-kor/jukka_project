@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 
 export type Filing = {
   year: number;
-  quarter?: 1 | 2 | 3;
+  quarter?: 1 | 2 | 3 | 4;
   revenue: number;
   profit: number;
   url: string;
-  source?: 'dart' | 'issuer';
+  source?: 'dart' | 'issuer' | 'naver';
+  periodEnd?: string;
   date?: string;
   dateLabel?: string;
   document?: string;
@@ -49,33 +50,41 @@ export function filingDocument(filing: Filing) {
 }
 
 export function filingSource(filing: Filing, issuer: string) {
-  return filing.source === 'issuer' ? issuer + ' 공식 자료' : 'OpenDART';
+  return filing.source === 'naver' ? '네이버 증권' : filing.source === 'issuer' ? issuer + ' 공식 자료' : 'OpenDART';
 }
 
 export function selectCompanyFilings(code: string, dart: Filing[]): Filing[] {
-  const byPeriod = new Map<number, Filing>();
+  const byPeriod = new Map<string, Filing>();
+  const key = (report:Filing) => report.year + ':' + (report.quarter ?? 'annual');
   const verified = verifiedQuarter[code];
-  if (verified) byPeriod.set(verified.year * 4 + (verified.quarter ?? 4), { ...verified, source: 'issuer' });
-  for (const report of dart) byPeriod.set(report.year * 4 + (report.quarter ?? 4), { ...report, source: 'dart' });
-  return [...byPeriod.entries()].sort(([a], [b]) => a - b).map(([, report]) => report);
+  for (const report of dart) byPeriod.set(key(report), { ...report, source: report.source ?? 'dart' });
+  // Official issuer data is more precise than the rounded portal display.
+  if (verified && byPeriod.get(key(verified))?.source !== 'dart') byPeriod.set(key(verified), { ...verified, source:'issuer' });
+  return [...byPeriod.values()].sort((a,b)=>a.year-b.year || (a.quarter??4)-(b.quarter??4) || Number(!a.quarter)-Number(!b.quarter));
 }
 
 export function useCompanyFilings(code: string) {
-  const [result, setResult] = useState<{ code: string; rows: Filing[] }>();
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{ code: string; rows: Filing[]; error:string }>();
   useEffect(() => {
-    if (!/^\d{6}$/.test(code)) return;
+    if (!/^[0-9][0-9A-Z]{5}$/.test(code)) return;
     const controller = new AbortController();
+    let disposed=false;
+    const timeout = setTimeout(()=>controller.abort(),20000);
+    setResult(undefined);
     fetch('/api/market?topic=financials&code=' + code, { signal: controller.signal })
       .then(async response => {
         if (!response.ok) throw new Error();
         const data = await response.json();
-        if (!controller.signal.aborted) setResult({ code, rows: Array.isArray(data.rows) ? data.rows : [] });
+        if (!Array.isArray(data.rows)) throw Error();
+        if (!controller.signal.aborted) setResult({ code, rows: data.rows, error:'' });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setResult({ code, rows: [] });
-      });
-    return () => controller.abort();
-  }, [code]);
+        if (!disposed) setResult({ code, rows: [], error:'재무 자료를 불러오지 못했어요. 다시 조회해 주세요.' });
+      }).finally(()=>clearTimeout(timeout));
+    return () => {disposed=true;clearTimeout(timeout);controller.abort();};
+  }, [code,attempt]);
 
-  return result?.code === code ? result.rows : [];
+  const current=result?.code===code?result:undefined;
+  return {rows:current?.rows??[],loading:Boolean(code)&&!current,error:current?.error??'',retry:()=>setAttempt(n=>n+1)};
 }

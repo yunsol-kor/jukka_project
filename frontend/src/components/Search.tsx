@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Search as SearchIcon, ArrowUpRight, X } from 'lucide-react';
 import { PUBLIC_PRICE_DATASET, PUBLIC_PRICE_LICENSE } from '../marketPrices';
+import {directory} from '../domestic';
 import { stocks, type Stock } from '../data';
 
 export type ListedStock = { code: string; name: string; market: string; mic: string };
@@ -26,7 +27,9 @@ export function Search({ onSelect, onListedSelect }: {
     ? remote.rows.filter(row => !local.some(stock => stock.code === row.code))
       .map(row => stocks.find(stock => stock.code === row.code) ?? row)
     : [];
-  const results = [...local, ...extra];
+  const found=new Set([...local,...extra].map(row=>row.code));
+  const catalogMatches=normalized?directory.filter(row=>!found.has(row.code)&&(row.name.toLowerCase().includes(normalized)||row.code.toLowerCase().includes(normalized))).slice(0,15):[];
+  const results = [...local, ...extra,...catalogMatches];
   const pending = canQuery && !staticPreview && remote?.query !== term;
   const unavailable = remote?.query === term && remote.unavailable;
   useEffect(() => {

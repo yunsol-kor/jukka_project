@@ -32,7 +32,7 @@ export function AccountMenu() {
   const googleButtonText = <><img src="https://www.gstatic.com/images/branding/googleg/1x/googleg_standard_color_18dp.png" width="18" height="18" alt="" />Google 계정으로 계속하기</>;
   return <>
     <button className="account-entry" onClick={() => setOpen(true)}><UserRound size={16}/>{user?.name || '로그인'}</button>
-    {open && <Modal onClose={close} title={user ? '내 계정' : '주카에 로그인'} icon={!user && <span className="login-wordmark" aria-hidden="true"><ChartNoAxesCombined size={20}/></span>}>
+    {open && <Modal onClose={close} title={user ? '내 계정' : '주까에 로그인'} icon={!user && <span className="login-wordmark" aria-hidden="true"><ChartNoAxesCombined size={20}/></span>}>
       <div className="login-sheet">
         {user ? <>
           <p>{user.email}</p>

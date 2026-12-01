@@ -1,0 +1,38 @@
+import {geminiAnalysis} from './geminiAnalysis.js';
+import {redis,shared} from './services.js';
+import {createHash} from 'node:crypto';
+
+import {researchSignals} from './researchSignals.js';
+import directory from '../src/domestic.json' with {type:'json'};
+const cache=new Map(), pending=new Map();
+export async function newsAnalysis(req,res){
+ res.setHeader('Cache-Control','private, no-store');
+ const code=req.query.code;
+ const days=[7,14,30].includes(Number(req.query.days))?Number(req.query.days):14;
+ const scope='signals-relevant-v5:'+days+':'+(code||'market');
+ const stored=shared()?await redis('GET','jukka:digest:'+scope).catch(()=>null):null;
+ const last=stored?JSON.parse(stored):cache.get(scope);
+ if(!process.env.GEMINI_API_KEY)return res.status(503).json({error:'서버 GEMINI_API_KEY 설정이 필요해요.',last});
+ if(req.method!=='POST'&&req.method!=='GET')return res.status(405).end();
+ try{
+ const {rows,priceContext,coverage}=await researchSignals(days,code);
+ const fingerprint=createHash('sha256').update(JSON.stringify({rows,priceContext})).digest('hex');
+ if(last?.fingerprint===fingerprint)return res.json(last);
+ if(!rows.length)return res.json({rows:[],error:'분석할 기사가 없어요.',last});
+ if(!pending.has(scope))pending.set(scope,(async()=>{
+ const analysis=await geminiAnalysis(rows,0,undefined,priceContext);
+ if(!['facts','scenarios','risks','schedule'].every(key=>Array.isArray(analysis[key])&&analysis[key].every(v=>typeof v==='string')))throw Error('Invalid analysis');
+ analysis.companies=(analysis.companies||[]).filter(row=>directory.some(c=>c.code===row.code)&&typeof row.reason==='string');
+ const validSources=value=>Array.isArray(value)&&value.length>0&&value.every(n=>Number.isInteger(n)&&n>=1&&n<=rows.length);
+ analysis.companies=analysis.companies.filter(row=>validSources(row.sources));
+ analysis.events=Array.isArray(analysis.events)?analysis.events.filter(row=>['event','industry','positive','risk'].every(key=>typeof row[key]==='string')&&validSources(row.sources)):[];
+ for(const item of analysis.companies){
+   const quote=priceContext.find(row=>row.code===item.code);
+   if(!quote||new Set(item.sources.map(index=>rows[index-1].url)).size<2)item.stance='관망';
+ }
+ const result={coverage,priceContext,provider:'gemini',model:process.env.GEMINI_MODEL||'gemini-2.5-flash-lite',analysis,rows,fingerprint,createdAt:new Date().toISOString(),asOf:new Date().toISOString()};
+ cache.set(scope,result);if(shared())await redis('SET','jukka:digest:'+scope,JSON.stringify(result),'EX',86400);return result;
+ })().finally(()=>pending.delete(scope)));
+ return res.json(await pending.get(scope));
+ }catch(error){return res.status(error.publicMessage?error.status:502).json({error:error.publicMessage?error.message:'뉴스·AI 분석 연결 실패',last});}
+}

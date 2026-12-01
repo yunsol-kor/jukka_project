@@ -7,7 +7,7 @@ import { relatedCompanies } from '../companyBriefs';
 describe('핵심만 보는 기업 화면', () => {
  it('처음에는 사업 설명과 출처가 있는 재무 자료를 보여준다', async () => {
   const user=userEvent.setup(); render(<App/>);
-  expect(screen.getByRole('heading',{name:'이 회사, 투자해도 될까?'})).toBeInTheDocument();
+  expect(screen.getByRole('heading',{name:'삼성전자'})).toBeInTheDocument();
   expect(screen.getByText('스마트폰과 가전, 데이터를 저장하는 메모리 반도체를 만드는 회사예요.')).toBeInTheDocument();
   expect(screen.getByText(/2026년 3분기 · 연결 실적 · 삼성전자 공식 자료/)).toBeInTheDocument();
   expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
@@ -29,10 +29,10 @@ describe('핵심만 보는 기업 화면', () => {
   const user=userEvent.setup(); render(<App/>);
   const search=screen.getByRole('combobox',{name:'종목 검색'});
   await user.type(search,'DEMO01');
-  expect(screen.queryByRole('option')).not.toBeInTheDocument();
+  expect(within(screen.getByRole('listbox')).queryByRole('option')).not.toBeInTheDocument();
   await user.clear(search);
   await user.type(search,'NAVER');
   await user.click(screen.getByRole('option',{name:/NAVER/}));
-  expect(screen.getByText('연결된 상장사가 없어요.')).toBeInTheDocument();
+  expect(within(screen.getByRole('region',{name:'관련 회사'})).getAllByText(/동일 업종/)[0]).toBeInTheDocument();
  });
 });

@@ -19,6 +19,7 @@ try {
     insert into auth.users values ('${a}'), ('${b}');
   `);
   await db.exec(readFileSync(new URL('../../supabase/migrations/202611300001_research_and_watchlist.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../../supabase/migrations/202612010001_domestic_catalog.sql',import.meta.url),'utf8'));
   const seed = readFileSync(new URL('../../supabase/seed.sql', import.meta.url), 'utf8');
   await db.exec(seed);
   await db.exec(seed); // Rerunning seed must preserve identities and be idempotent.
@@ -48,6 +49,9 @@ try {
   assert.equal((await db.query(`delete from public.watchlist where user_id = '${a}' returning *`)).rows.length, 0, 'B cannot delete A');
 
   await as('authenticated', a);
+  await db.query("insert into public.watchlist(stock_code) values ('069540')");
+  assert.equal((await db.query("select stock_code from public.watchlist where stock_code='069540'")).rows[0].stock_code,'069540');
+  await db.query("delete from public.watchlist where stock_code='069540'");
   const own = (await db.query('select * from public.watchlist')).rows;
   assert.equal(own.length, 1); assert.equal(own[0].user_id, a);
   assert.equal((await db.query(`select * from public.watchlist where user_id = '${b}'`)).rows.length, 0, 'A cannot read B even with explicit filter');
