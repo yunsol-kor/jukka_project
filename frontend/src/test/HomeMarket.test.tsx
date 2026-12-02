@@ -16,3 +16,23 @@ it('홈은 전체 시장 순위를 표시하고 검색 상세, 용어, 로그인
  await user.click(screen.getByRole('button',{name:'로그인'}));
  expect(screen.getByRole('dialog',{name:'주까에 로그인'})).toBeVisible();
 });
+it('홈은 순위를 먼저 보여주고 옆의 추천 버튼을 누를 때만 분석을 펼친다',async()=>{
+ window.history.replaceState({},'','/');
+ const fetcher=vi.spyOn(globalThis,'fetch').mockResolvedValue(Response.json({rows:[]}));
+ const user=userEvent.setup();render(<App/>);
+ const button=screen.getByRole('button',{name:/AI 종목 추천/});
+ expect(button).toHaveAttribute('aria-expanded','false');
+ expect(screen.queryByRole('region',{name:'AI 종목 후보'})).toBeNull();
+ expect(fetcher.mock.calls.some(([url])=>String(url).includes('marketDigest'))).toBe(false);
+ expect(button.closest('.dashboard-aside')).not.toBeNull();
+ expect(document.querySelector('.insight-entry')).toBeNull();
+ expect(screen.getByRole('button',{name:'주까 홈'})).toHaveTextContent('주까');
+ expect(within(screen.getByRole('button',{name:'주까 홈'})).getByRole('presentation')).toHaveAttribute('src','/brand/symbol.svg');
+ await user.click(button);
+ expect(button).toHaveAttribute('aria-expanded','true');
+ expect(await screen.findByRole('region',{name:'AI 종목 후보'})).toBeVisible();
+ expect(fetcher.mock.calls.some(([url])=>String(url).includes('marketDigest'))).toBe(true);
+ await user.click(button);
+ expect(screen.queryByRole('region',{name:'AI 종목 후보'})).toBeNull();
+ expect(screen.getByRole('heading',{name:'국내 시장 순위'})).toBeVisible();
+});

@@ -1,0 +1,41 @@
+import {act,render,screen,within} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import {expect,it,vi} from 'vitest';
+import App from '../App';
+
+it('예시 밖의 기업도 동일한 상세 순서를 사용하고 빠른 전환 후 이전 가격·재무·브리핑을 버린다',async()=>{
+  const oldRequests:((response:Response)=>void)[]=[];
+  vi.spyOn(globalThis,'fetch').mockImplementation(async input=>{
+    const path=String(input);
+    if(path.includes('005930'))return new Promise(resolve=>oldRequests.push(resolve));
+    if(path.includes('topic=quote'))return Response.json({price:123000,difference:2000,change:1.65,timestamp:'2026-12-02T00:01:00Z',source:'naver',marketStatus:'OPEN'});
+    if(path.includes('topic=financials'))return Response.json({rows:[{year:2026,quarter:3,revenue:2,profit:.1,url:'https://example.org/new-finance',source:'naver'}]});
+    if(path.includes('topic=news'))return Response.json({rows:[{title:'새 기업 기사',url:'https://example.org/new-news'}]});
+    if(path.includes('topic=community'))return Response.json({sources:[{name:'네이버 증권',available:true,mode:'공개 종목토론'}],groups:[],filingsAvailable:true});
+    if(path.includes('topic=disclosures'))return Response.json({rows:[]});
+    if(path.includes('code=247540'))return Response.json({source:'twelve-data',bars:[{date:'2026-12-01',open:120000,close:123000,high:124000,low:119000}]});
+    return Response.json({rows:[]});
+  });
+  render(<App/>);
+  const user=userEvent.setup();
+  await user.type(screen.getByRole('combobox',{name:'종목 검색'}),'247540{Enter}');
+  expect(screen.getByRole('heading',{name:'에코프로비엠'})).toBeVisible();
+  await screen.findByText('123,000원');
+  expect(screen.getByText('+2,000원')).toBeVisible();
+  const chart=await screen.findByRole('region',{name:'주가 차트'});
+  const business=screen.getByRole('region',{name:'사업 설명'});
+  const finance=screen.getByRole('heading',{name:'숫자로 보는 기업'});
+  const brief=screen.getByRole('region',{name:'종목 브리핑'});
+  expect(chart.compareDocumentPosition(business)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(business.compareDocumentPosition(finance)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(finance.compareDocumentPosition(brief)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  await screen.findByRole('link',{name:'새 기업 기사'});
+  await act(async()=>{for(const finish of oldRequests)finish(Response.json({price:999999,rows:[{title:'이전 기업 기사',url:'https://example.org/old'}],bars:[]}));});
+  expect(screen.queryByText('999,999원')).toBeNull();
+  expect(screen.queryByText('이전 기업 기사')).toBeNull();
+  expect(within(chart).getByRole('img')).toHaveAccessibleName(/에코프로비엠/);
+  await user.click(screen.getByRole('button',{name:'관심 종목에 추가'}));
+  await user.click(screen.getByRole('button',{name:'관심 종목 보기'}));
+  const saved=screen.getByRole('button',{name:'에코프로비엠 상세 보기'});
+  expect(saved.querySelector('img')).toHaveAttribute('src',expect.stringContaining('Stock247540.svg'));
+});

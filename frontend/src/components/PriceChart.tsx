@@ -53,7 +53,8 @@ export function PriceChart({ stock, prices, source }: { stock: Pick<Stock, 'name
  const x = (index:number) => today ? 18+Math.max(0,Math.min(390,minutes(bars[index].date)-540))/390*560 : mode==='line' ? 18+index/Math.max(bars.length-1,1)*560 : 18+step*(index+.5);
  const base = today ? intraday.data?.previousClose || bars[0]?.open : bars[0]?.open;
  const diff = bars.length ? bars.at(-1)!.close-(base || bars[0].open) : 0;
- const percent = base ? diff/base*100 : 0;
+ const selectedDiff=selected&&base?selected.close-base:0;
+ const percent = base ? selectedDiff/base*100 : 0;
  const color = diff>=0?'#f16b62':'#4887e8';
  const path = bars.map((bar,i)=>`${i?'L':'M'}${x(i).toFixed(2)},${y(bar.close).toFixed(2)}`).join(' ');
  const signed = (v:number) => `${v>=0?'+':'-'}${formatPrice(Math.abs(v))}`;
@@ -62,7 +63,7 @@ export function PriceChart({ stock, prices, source }: { stock: Pick<Stock, 'name
   <div className="price-chart-heading"><h3>주가 흐름</h3><div className="chart-mode-switch" aria-label="차트 형태"><button aria-label="선 그래프" aria-pressed={mode==='line'} onClick={()=>setMode('line')}><Activity size={17}/></button><button aria-label="봉 차트" aria-pressed={mode==='candle'} onClick={()=>setMode('candle')}><CandlestickChart size={17}/></button></div></div>
   <div className="price-chart-periods" role="group" aria-label="주가 차트 기간">{stock.code&&<button aria-pressed={today} onClick={()=>choosePeriod('오늘')}>오늘</button>}{pricePeriods.map(p=><button key={p} aria-pressed={period===p} onClick={()=>choosePeriod(p)}>{p}</button>)}</div>
   {!selected ? <div className="chart-loading" role="status"><Activity size={28}/><p>{intraday.failed?'오늘 차트를 불러오지 못했어요. 다른 기간을 선택해 주세요.':'오늘의 주가 흐름을 불러오고 있어요.'}</p></div> : <>
-  <div className="chart-price-readout"><strong>{formatPrice(selected.close)}<small>원</small></strong><span style={{color}}>{period} {signed(diff)}원 ({percent>=0?'+':''}{percent.toFixed(2)}%)</span></div>
+  <div className="chart-price-readout"><strong>{formatPrice(selected.close)}<small>원</small></strong><div className="chart-performance" aria-label="선택 시점 등락"><span className={selectedDiff>0?'price-up':selectedDiff<0?'price-down':'price-flat'}>{percent>0?'+':''}{percent.toFixed(2)}%<small>{signed(selectedDiff)}원</small></span><span className="chart-performance-baseline">{today?'전일 종가 대비':period+' 시작가 대비'}</span></div></div>
   <div className="price-chart-readout" aria-live="polite"><time>{selected.date}</time>{mode==='candle'&&<><span>시가 <b>{formatPrice(selected.open)}</b></span><span>고가 <b>{formatPrice(selected.high)}</b></span><span>저가 <b>{formatPrice(selected.low)}</b></span></>}<span>종가 <b>{formatPrice(selected.close)}</b></span></div>
   <div className="chart-scroll"><svg className="price-chart" ref={svgRef} viewBox={`${viewport.start} 0 ${viewport.width} 278`} preserveAspectRatio="none" role="img" aria-labelledby={`${id}-title`} aria-describedby={`${id}-help`} tabIndex={0}
    onDoubleClick={()=>setViewport({start:0,width:680})}

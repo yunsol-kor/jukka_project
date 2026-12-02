@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Bookmark, ChevronDown, ListFilter } from 'lucide-react';
 import { type Stock } from '../data';
+import {CompanyLogo} from './CompanyLogo';
 
 import {directory,company,type Company} from '../domestic';
 export function StockRail({ stock, saved, onSelect }: {
@@ -33,7 +34,7 @@ export function StockRail({ stock, saved, onSelect }: {
             onSelect(item);
             setExpanded(false);
           }}>
-            <span className="company-mark small" style={{ background: item.color }} aria-hidden="true">{item.initial}</span>
+            <CompanyLogo code={item.code} size="small"/>
             <span className="rail-company"><strong>{item.name}</strong><small>{item.code}</small></span>
           </button>
         </li>)}

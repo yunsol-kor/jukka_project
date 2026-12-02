@@ -16,4 +16,15 @@ it('무료 한도 오류와 응답에 포함된 민감한 상세 내용을 분�
  vi.stubEnv('GEMINI_API_KEY','test-secret');
  vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({error:{message:'test-secret'}}),{status:429})));
  await expect(geminiAnalysis([])).rejects.toMatchObject({status:429,message:expect.stringContaining('무료 요청 한도')});
+ expect(fetch).toHaveBeenCalledTimes(1);
+});
+it('AI 제공처의 일시적 503 오류는 한 번 재시도한다',async()=>{
+ vi.stubEnv('GEMINI_API_KEY','test-secret');
+ const fetcher=vi.fn().mockResolvedValueOnce(new Response('private details',{status:503})).mockResolvedValueOnce(Response.json({candidates:[{content:{parts:[{text:JSON.stringify({summary:'기사 요약이에요.',facts:[],scenarios:[],risks:[],schedule:[],companies:[],events:[]})}]}}]}));
+ vi.stubEnv('GEMINI_MODEL','gemini-3.1-flash-lite');vi.stubEnv('GEMINI_FALLBACK_MODEL','gemini-3.5-flash-lite');
+ vi.stubGlobal('fetch',fetcher);const result=await geminiAnalysis([]);expect(result.summary).toBe('기사 요약이에요.');expect(result.model).toBe('gemini-3.5-flash-lite');expect(fetcher).toHaveBeenCalledTimes(2);expect(fetcher.mock.calls[1][0]).toContain('gemini-3.5-flash-lite');
+});
+it('반복된 제공처 장애를 안전하게 알리고 무한 재시도하지 않는다',async()=>{
+ vi.stubEnv('GEMINI_API_KEY','test-secret');const fetcher=vi.fn(async()=>new Response('test-secret',{status:500}));vi.stubGlobal('fetch',fetcher);
+ await expect(geminiAnalysis([])).rejects.toMatchObject({status:503,message:expect.stringContaining('일시적인 오류')});expect(fetcher).toHaveBeenCalledTimes(2);
 });

@@ -1,12 +1,15 @@
 import {expect,it,vi} from 'vitest';
 vi.mock('./marketHeadlines.js',()=>({marketHeadlines:async()=>({rows:[
  {title:'삼성전자 수주 확대',date:new Date(Date.now()-2*86400000).toISOString(),url:'https://news.example/new',publisher:'테스트'},
- {title:'삼성전자 과거 기사',date:new Date(Date.now()-20*86400000).toISOString(),url:'https://news.example/old',publisher:'테스트'}
+ {title:'삼성전자 과거 기사',date:new Date(Date.now()-20*86400000).toISOString(),url:'https://news.example/old',publisher:'테스트'},
+ {title:'삼성전자 미래 기사',date:'2099-01-01',url:'https://news.example/future',publisher:'테스트'}
 ]})}));
-vi.mock('./domesticMarket.js',()=>({stockNews:async()=>[]}));
+vi.mock('./domesticMarket.js',()=>({stockNews:vi.fn(async()=>[])}));
 vi.mock('./services.js',()=>({shared:()=>false,redis:vi.fn()}));
-vi.mock('./naverStocks.js',()=>({naverStockBars:async()=>Array.from({length:25},(_,i)=>({date:'2026-12-01',close:100+i}))}));
+vi.mock('./naverStocks.js',()=>({naverStockBars:async()=>Array.from({length:25},(_,i)=>({date:new Date(Date.now()-86400000).toISOString().slice(0,10),close:100+i}))}));
 import {researchSignals} from './researchSignals.js';
+import {stockNews} from './domesticMarket.js';
+import {briefPeriod} from './briefPeriod.js';
 it('기간 밖의 기사 제외, 실제 기사 범위와 5·20거래일 변화를 반환한다',async()=>{
  const result=await researchSignals(7);
  expect(result.rows.map(row=>row.url)).toEqual(['https://news.example/new']);
@@ -15,4 +18,10 @@ it('기간 밖의 기사 제외, 실제 기사 범위와 5·20거래일 변화�
  const price=result.priceContext.find(row=>row.code==='005930');
  expect(price.change5Sessions).toBe(Number(((124/119-1)*100).toFixed(2)));
  expect(price.change20Sessions).toBe(Number(((124/104-1)*100).toFixed(2)));
+});
+it('기업 AI 분석도 화면과 같은 기간으로 페이지를 조회한다',async()=>{
+ stockNews.mockResolvedValueOnce([{title:'삼성전자 실제 기업 기사',date:new Date(Date.now()-86400000).toISOString(),url:'https://news.example/company'}]);
+ const result=await researchSignals(30,'005930');
+ expect(stockNews).toHaveBeenLastCalledWith('005930',briefPeriod(Date.now(),30));
+ expect(result.rows).toHaveLength(1);expect(result.rows[0].url).toBe('https://news.example/company');
 });

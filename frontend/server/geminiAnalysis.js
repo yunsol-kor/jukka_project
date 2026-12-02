@@ -23,16 +23,17 @@ catalyst는 기대 요인, risk는 위험, condition은 개선 시나리오의 �
 기사 제목만 있고 본문·공시 확인이 없으면 조건과 한계를 드러내라. 없던 공시, 이벤트, 거래량을 지어내지 마라.
 None, Unknown 같은 값도 한국어로 적는다.`;
 
-export async function geminiAnalysis(rows, retry=0, draft, priceContext=[]) {
+export async function geminiAnalysis(rows, retry=0, draft, priceContext=[], deadline=Date.now()+45000, selectedModel) {
   const key=process.env.GEMINI_API_KEY?.trim();
   if(!key) throw Object.assign(new Error('서버 .env.local에 GEMINI_API_KEY를 입력해 주세요.'),{publicMessage:true,status:503});
-  const model=process.env.GEMINI_MODEL?.trim()||'gemini-2.5-flash-lite';
+  let model=selectedModel||process.env.GEMINI_MODEL?.trim()||'gemini-3.5-flash-lite';
   if(!/^[a-zA-Z0-9._-]+$/.test(model))throw Error('Invalid model');
   const articleText=rows.map(row=>row.title+' '+(row.description||'')).join(' ');
   const sectors=['반도체','배터리','자동차','은행','금융','증권','전력','제약','화장품','통신'];
   const candidates=directory.filter(row=>articleText.includes(row.name)||sectors.some(sector=>articleText.includes(sector)&&(row.industry+' '+row.products).includes(sector))).sort((a,b)=>Number(articleText.includes(b.name))-Number(articleText.includes(a.name))).slice(0,80);
-  const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{
-    method:'POST',signal:AbortSignal.timeout(45000),
+  const url='https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent';
+  const options={
+    method:'POST',signal:AbortSignal.timeout(Math.max(1,Math.min(30000,deadline-Date.now()))),
     headers:{'Content-Type':'application/json','x-goog-api-key':key},
     body:JSON.stringify({
       systemInstruction:{parts:[{text:retry?'Translate every natural-language string value in the provided JSON into Korean (한국어). Preserve JSON keys, stock codes and source numbers exactly. Keep all explanations concise. Return only the translated JSON object. Every summary, fact, condition, risk and company reason MUST contain Korean Hangul.':systemPrompt}]},
@@ -58,18 +59,31 @@ export async function geminiAnalysis(rows, retry=0, draft, priceContext=[]) {
         },required:['summary','facts','scenarios','risks','schedule','events','companies']
       },responseMimeType:'application/json',temperature:0.2,maxOutputTokens:5000}
     })
-  });
+  };
+  let response=await fetch(url,options);
+  if([500,502,503,504].includes(response.status)&&deadline-Date.now()>1000){
+    // Use the same provider/key and a bounded fallback only on transient service errors.
+    // Authentication and quota errors must not trigger more generation requests.
+    const fallback=process.env.GEMINI_FALLBACK_MODEL?.trim()||'gemini-3.5-flash-lite';
+    if(fallback!=='off'&&/^[a-zA-Z0-9._-]+$/.test(fallback))model=fallback;
+    response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{...options,signal:AbortSignal.timeout(Math.max(1,Math.min(15000,deadline-Date.now())))});
+  }
   if(!response.ok){
     const status=response.status;
+    console.warn('[news-ai] provider failure',{status,model});
     // Do not surface provider error bodies, which can contain key or request details.
     throw Object.assign(new Error(status===429?'Gemini 무료 요청 한도에 도달했어요. 잠시 후 다시 시도해 주세요.':
       status===400||status===401||status===403?'Gemini API 키와 프로젝트 사용 권한을 확인해 주세요.':
-      status===404?'GEMINI_MODEL에서 이 프로젝트에 제공되는 모델을 지정해 주세요.':'Gemini 분석 연결에 실패했어요. 다시 시도해 주세요.'),{publicMessage:true,status:status===429?429:502});
+      status===404?'GEMINI_MODEL에서 이 프로젝트에 제공되는 모델을 지정해 주세요.':status>=500?'AI 제공처에 일시적인 오류가 있어요. 잠시 후 다시 분석해 주세요.':'Gemini 분석 연결에 실패했어요. 다시 시도해 주세요.'),{publicMessage:true,status:status===429?429:status>=500?503:502});
   }
   const result=await response.json();
   const text=result.candidates?.[0]?.content?.parts?.filter(part=>!part.thought).map(part=>part.text||'').join('');
   if(!text)throw Error('Empty Gemini response');
-  const analysis=JSON.parse(text);
+  let analysis;
+  try{analysis=JSON.parse(text);}catch{
+    console.warn('[news-ai] incomplete response',{model,finishReason:result.candidates?.[0]?.finishReason});
+    throw Object.assign(Error('AI 분석 응답이 완성되지 않았어요. 다시 분석해 주세요.'),{publicMessage:true,status:502});
+  }
   for(const field of ['facts','scenarios','risks','schedule']){
     if(typeof analysis[field]==='string')analysis[field]=[analysis[field]];
     if(!Array.isArray(analysis[field]))analysis[field]=[];
@@ -77,11 +91,11 @@ export async function geminiAnalysis(rows, retry=0, draft, priceContext=[]) {
   }
   const explanations=[analysis.summary,...(analysis.facts||[]),...(analysis.scenarios||[]),...(analysis.risks||[]),...(analysis.schedule||[]),...(analysis.companies||[]).flatMap(row=>['reason','catalyst','risk','condition','invalidation','horizon'].filter(key=>row[key]!==undefined).map(key=>row[key]))];
   if(!explanations.every(value=>typeof value==='string'&&/[가-힣]/.test(value))){
-    if(retry===0)return geminiAnalysis(rows,1,analysis,priceContext);
+    if(retry===0&&deadline>Date.now())return geminiAnalysis(rows,1,analysis,priceContext,deadline,model);
     for(const field of ['facts','scenarios','risks','schedule'])analysis[field]=analysis[field].filter(value=>/[가-힣]/.test(value));
     analysis.companies=(analysis.companies||[]).filter(row=>/[가-힣]/.test(row.reason||''));
     if(!/[가-힣]/.test(analysis.summary||''))analysis.summary=analysis.facts[0]||'';
     if(!analysis.summary)throw Object.assign(new Error('한국어 요약을 생성하지 못했어요. 다시 시도해 주세요.'),{publicMessage:true,status:502});
   }
-  return analysis;
+  return {...analysis,model};
 }

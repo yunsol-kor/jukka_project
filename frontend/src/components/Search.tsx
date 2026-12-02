@@ -3,6 +3,7 @@ import { Search as SearchIcon, ArrowUpRight, X } from 'lucide-react';
 import { PUBLIC_PRICE_DATASET, PUBLIC_PRICE_LICENSE } from '../marketPrices';
 import {directory} from '../domestic';
 import { stocks, type Stock } from '../data';
+import {CompanyLogo} from './CompanyLogo';
 
 export type ListedStock = { code: string; name: string; market: string; mic: string };
 
@@ -87,7 +88,7 @@ export function Search({ onSelect, onListedSelect, recent=[] }: {
         const listed = 'mic' in stock;
         return <button type="button" tabIndex={-1} role="option" aria-selected={index === active} id={id + '-' + index} key={stock.code}
           onMouseDown={event => event.preventDefault()} onClick={() => choose(stock)}>
-          <span className="company-mark small" style={{ background: listed ? '#ebf1e8' : stock.color }} aria-hidden="true">{listed ? stock.name.slice(0, 1) : stock.initial}</span>
+          <CompanyLogo code={stock.code} mic={listed?stock.mic:undefined} size="small"/>
           <span>{stock.name}<small>{stock.code} · {listed ? stock.market : stock.sector}</small></span><ArrowUpRight size={17} />
         </button>;
       })}</div>

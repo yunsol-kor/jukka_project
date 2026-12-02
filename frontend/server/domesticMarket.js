@@ -1,5 +1,6 @@
 import directory from '../src/domestic.json' with {type:'json'};
 import { koreanDate, newsInPeriod } from './briefPeriod.js';
+import {newsText} from './newsText.js';
 const codes = new Set(directory.map(row=>row.code));
 const snapshots = new Map();
 async function loadMarket(market) {
@@ -67,7 +68,7 @@ export async function stockNews(code, period) {
     for (const item of items) {
       const date = newsDate(item.datetime);
       if (date) dates.push(koreanDate(Date.parse(date)));
-      const title = item.title?.replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&amp;', '&');
+      const title = newsText(item.title);
       if (!title || (name && !title.replaceAll(' ', '').toLowerCase().includes(name))) continue;
       const url = item.mobileNewsUrl || (/^\d+$/.test(item.officeId) && /^\d+$/.test(item.articleId)
         ? 'https://n.news.naver.com/mnews/article/' + item.officeId + '/' + item.articleId : '');

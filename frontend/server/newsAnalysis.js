@@ -9,16 +9,18 @@ export async function newsAnalysis(req,res){
  res.setHeader('Cache-Control','private, no-store');
  const code=req.query.code;
  const days=[7,14,30].includes(Number(req.query.days))?Number(req.query.days):14;
- const scope='signals-relevant-v5:'+days+':'+(code||'market');
+ const scope='signals-period-v6:'+days+':'+(code||'market');
  const stored=shared()?await redis('GET','jukka:digest:'+scope).catch(()=>null):null;
- const last=stored?JSON.parse(stored):cache.get(scope);
+ let last=cache.get(scope);
+ if(stored){try{last=JSON.parse(stored);}catch{/* Ignore a damaged optional cache entry. */}}
+ if(!last?.analysis||!Array.isArray(last.rows)||!['facts','scenarios','risks','schedule','companies'].every(field=>Array.isArray(last.analysis[field])))last=undefined;
  if(!process.env.GEMINI_API_KEY)return res.status(503).json({error:'서버 GEMINI_API_KEY 설정이 필요해요.',last});
  if(req.method!=='POST'&&req.method!=='GET')return res.status(405).end();
  try{
  const {rows,priceContext,coverage}=await researchSignals(days,code);
- const fingerprint=createHash('sha256').update(JSON.stringify({rows,priceContext})).digest('hex');
+ const fingerprint=createHash('sha256').update(JSON.stringify({rows,priceContext,model:process.env.GEMINI_MODEL,fallback:process.env.GEMINI_FALLBACK_MODEL})).digest('hex');
  if(last?.fingerprint===fingerprint)return res.json(last);
- if(!rows.length)return res.json({rows:[],error:'분석할 기사가 없어요.',last});
+ if(!rows.length)return res.status(422).json({rows:[],error:'선택한 기간에 분석할 기업·시장 기사를 확보하지 못했어요.',last});
  if(!pending.has(scope))pending.set(scope,(async()=>{
  const analysis=await geminiAnalysis(rows,0,undefined,priceContext);
  if(!['facts','scenarios','risks','schedule'].every(key=>Array.isArray(analysis[key])&&analysis[key].every(v=>typeof v==='string')))throw Error('Invalid analysis');
@@ -30,8 +32,8 @@ export async function newsAnalysis(req,res){
    const quote=priceContext.find(row=>row.code===item.code);
    if(!quote||new Set(item.sources.map(index=>rows[index-1].url)).size<2)item.stance='관망';
  }
- const result={coverage,priceContext,provider:'gemini',model:process.env.GEMINI_MODEL||'gemini-2.5-flash-lite',analysis,rows,fingerprint,createdAt:new Date().toISOString(),asOf:new Date().toISOString()};
- cache.set(scope,result);if(shared())await redis('SET','jukka:digest:'+scope,JSON.stringify(result),'EX',86400);return result;
+ const result={coverage,priceContext,provider:'gemini',model:analysis.model||process.env.GEMINI_MODEL||'gemini-3.5-flash-lite',analysis,rows,fingerprint,createdAt:new Date().toISOString(),asOf:new Date().toISOString()};
+ cache.set(scope,result);if(shared())await redis('SET','jukka:digest:'+scope,JSON.stringify(result),'EX',86400).catch(()=>null);return result;
  })().finally(()=>pending.delete(scope)));
  return res.json(await pending.get(scope));
  }catch(error){return res.status(error.publicMessage?error.status:502).json({error:error.publicMessage?error.message:'뉴스·AI 분석 연결 실패',last});}

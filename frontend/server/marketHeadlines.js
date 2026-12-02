@@ -1,4 +1,5 @@
 import {classifyMarketNews} from './newsRelevance.js';
+import {newsText} from './newsText.js';
 const feeds=[
  {url:'https://www.hankyung.com/feed/finance',publisher:'한국경제'},
  {url:'https://www.mk.co.kr/rss/30100041/',publisher:'매일경제'},
@@ -11,7 +12,7 @@ const feeds=[
 let cached, pending;
 function field(item,tag){
  const value=item.match(new RegExp('<'+tag+'[^>]*>([\\s\\S]*?)</'+tag+'>','i'))?.[1]||'';
- return value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,'$1').replace(/<[^>]*>/g,'').replaceAll('&amp;','&').replaceAll('&quot;','"').replaceAll('&#39;',"'").trim();
+ return newsText(value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,'$1'));
 }
 export async function marketHeadlines(){
  if(cached&&Date.now()-cached.time<120000)return cached.value;

@@ -10,9 +10,9 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
-async function get(topic, code='005930') {
+async function get(topic, code='005930', days='7') {
   const res = {setHeader: vi.fn(), status: vi.fn().mockReturnThis(), json: vi.fn()};
-  await market({method:'GET',query:{code, topic, days:'7'}}, res);
+  await market({method:'GET',query:{code, topic, days}}, res);
   return {status:res.status.mock.calls[0]?.[0] ?? 200, body:res.json.mock.calls[0][0]};
 }
 
@@ -82,4 +82,16 @@ it('시장별 공시 조회의 오류를 다시 시도하고 정상 빈 결과�
   expect(a.rows).toEqual([]);
   expect(b.rows).toEqual([]);
   expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
+it('7일과 30일 공시 캐시를 분리하고 선택 기간을 제공처 요청에 반영한다',async()=>{
+  vi.setSystemTime(new Date('2026-02-01T00:00:00Z'));
+  const fetcher=vi.fn(async()=>Response.json({status:'013'}));
+  vi.stubGlobal('fetch',fetcher);
+  const short=await get('disclosures','005930','7');
+  const long=await get('disclosures','005930','30');
+  expect(short.body.period).toEqual({start:'2026-01-26',end:'2026-02-01'});
+  expect(long.body.period).toEqual({start:'2026-01-03',end:'2026-02-01'});
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  expect(fetcher.mock.calls[1][0].searchParams.get('bgn_de')).toBe('20260103');
 });

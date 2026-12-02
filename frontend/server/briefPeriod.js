@@ -4,8 +4,9 @@ export function koreanDate(timestamp) {
   return new Date(timestamp + 9 * 3_600_000).toISOString().slice(0, 10);
 }
 
-export function briefPeriod(now = Date.now()) {
-  return {start: koreanDate(now - 6 * dayMs), end: koreanDate(now)};
+export function briefPeriod(now = Date.now(), days = 7) {
+  const length = [7,14,30].includes(days) ? days : 7;
+  return {start: koreanDate(now - (length-1) * dayMs), end: koreanDate(now)};
 }
 
 export function newsInPeriod(rows, {start, end}) {

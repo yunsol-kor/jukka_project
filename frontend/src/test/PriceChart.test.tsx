@@ -15,6 +15,16 @@ function mockPrices() {
   });
 }
 describe('주가 흐름', () => {
+ it('선택한 시점의 등락률과 비교 기준을 함께 표시한다', async()=>{
+  const prices=[100,110,120].map((close,i)=>({date:'2026-11-'+(10+i),open:100,close,high:close,low:100}));
+  const user=userEvent.setup();render(<PriceChart stock={{name:'테스트 기업'}} prices={prices} source="twelve-data"/>);
+  const performance=screen.getByLabelText('선택 시점 등락');
+  expect(within(performance).getByText('+20.00%',{exact:false})).toBeVisible();
+  expect(within(performance).getByText('1개월 시작가 대비')).toBeVisible();
+  screen.getByRole('img').focus();await user.keyboard('{ArrowLeft}');
+  expect(within(performance).getByText('+10.00%',{exact:false})).toBeVisible();
+  expect(within(performance).queryByText('+20.00%',{exact:false})).toBeNull();
+ });
  it('확대 버튼 없이 휠로 확대하고 더블클릭으로 전체 구간을 복원한다', () => {
   render(<PriceChart stock={{name:'삼성전자'}} prices={priceHistory(stocks[0])} source="twelve-data"/>);
   const chart=screen.getByRole('img');

@@ -43,7 +43,7 @@ export async function recentDisclosures(stock, period = briefPeriod()) {
   const corporation = companies[stock.code]?.[1];
   const market = marketClass[stock.market];
   const scope = corporation ? {corp_code: corporation} : market ? {corp_cls: market} : {};
-  const key = corporation || market || 'all';
+  const key = [corporation || market || 'all',period.start,period.end].join(':');
   let entry = cache.get(key);
   if (!entry || entry.end !== period.end || entry.until <= Date.now()) {
     entry = {end: period.end, until: Date.now() + 300000, promise: loadFilings(period, scope)};

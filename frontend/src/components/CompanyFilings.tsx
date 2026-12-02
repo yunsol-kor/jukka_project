@@ -17,8 +17,8 @@ export function CompanyFilings({code,rows}:{code:string;rows:Filing[]}) {
     } catch {setError('기업 분석을 가져오지 못했어요. 다시 시도해 주세요.');}
     finally {setBusy(false);}
   }
-  return <section className="filing-panel"><h3>공시로 확인하는 실적</h3><p>OpenDART 연결 재무제표 · 조 원</p>
-    <table><thead><tr><th>출처</th><th>매출</th><th>영업이익</th></tr></thead><tbody>{rows.map((f,i)=><tr key={f.url+f.year+f.quarter}><th><a href={f.url} target="_blank" rel="noreferrer">[{i+1}] {filingPeriod(f)} ↗</a></th><td>{f.revenue.toFixed(2)}</td><td>{f.profit.toFixed(2)}</td></tr>)}</tbody></table>
+  return <section className="filing-panel"><h3>공시 원문과 기업 분석</h3>
+    <details><summary>기간별 공시 원문</summary><ul>{rows.map(f=><li key={f.url+f.year+f.quarter}><a href={f.url} target="_blank" rel="noreferrer">{filingPeriod(f)}</a></li>)}</ul></details>
     {user?<button disabled={busy} onClick={explain}>{busy?'공시 분석 중…':'AI 기업 분석'}</button>:<small>로그인하면 공시 수치의 변화와 판단 근거를 AI로 확인할 수 있어요.</small>}
     {analysis && <p className="research-note">{analysis}</p>}{error && <p role="status">{error}</p>}</section>;
 }
