@@ -8,7 +8,7 @@ it('요약을 기사보다 앞에 놓고 근거와 같은 번호를 유지하며
  const fetcher=vi.spyOn(globalThis,'fetch').mockResolvedValueOnce(Response.json({rows})).mockResolvedValueOnce(Response.json({rows,analysis:{summary:'수주 영향을 확인해요. [1]',scenarios:['매출 증가 가능성 [1]'],risks:['지연 위험 [2]']}}));const user=userEvent.setup();render(<StockNewsAnalysis stock={stock} days={14}/>);
  await screen.findByRole('link',{name:/기업 기사 0/});expect(document.querySelectorAll('.stock-news-card')).toHaveLength(6);
  expect(document.querySelector('.stock-news-summary')!.compareDocumentPosition(document.querySelector('.stock-news-grid')!)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
- await user.click(screen.getByRole('button',{name:'이 기업 뉴스 AI 요약'}));expect(await screen.findByText('수주 영향을 확인해요.')).toBeVisible();expect(within(screen.getByRole('region',{name:'악재·주의할 점'})).getByText('지연 위험')).toBeVisible();
+ await user.click(screen.getByRole('button',{name:'이 기업 뉴스 AI 요약'}));expect(await screen.findByText('수주 영향을 확인해요.')).toBeVisible();expect(within(screen.getByRole('region',{name:'위험 요인'})).getByText('지연 위험')).toBeVisible();
  await user.click(screen.getByText(/확인된 사실·분석 근거/));expect(screen.getByRole('link',{name:'근거 기사 2'})).toHaveAttribute('href','https://example.com/1');
  expect(document.querySelector('.stock-news-originals')).not.toHaveAttribute('open');
  await user.click(screen.getByText('분석에 사용한 기사'));

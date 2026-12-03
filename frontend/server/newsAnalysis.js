@@ -9,7 +9,7 @@ export async function newsAnalysis(req,res){
  res.setHeader('Cache-Control','private, no-store');
  const code=req.query.code;
  const days=[7,14,30].includes(Number(req.query.days))?Number(req.query.days):14;
- const scope='signals-period-v6:'+days+':'+(code||'market');
+ const scope='signals-period-v7:'+days+':'+(code||'market');
  const stored=shared()?await redis('GET','jukka:digest:'+scope).catch(()=>null):null;
  let last=cache.get(scope);
  if(stored){try{last=JSON.parse(stored);}catch{/* Ignore a damaged optional cache entry. */}}
@@ -24,6 +24,18 @@ export async function newsAnalysis(req,res){
  if(!pending.has(scope))pending.set(scope,(async()=>{
  const analysis=await geminiAnalysis(rows,0,undefined,priceContext);
  if(!['facts','scenarios','risks','schedule'].every(key=>Array.isArray(analysis[key])&&analysis[key].every(v=>typeof v==='string')))throw Error('Invalid analysis');
+ // Citation presence does not establish truth, but unsupported or invalid references must not be displayed as evidence.
+ const cited=value=>{
+   if(typeof value!=='string')return false;
+   const refs=[...value.matchAll(/\[([\d,\s]+)\]/g)].flatMap(match=>match[1].split(',').map(Number));
+   return refs.length>0&&refs.every(id=>Number.isInteger(id)&&id>=1&&id<=rows.length);
+ };
+ for(const [field,limit] of Object.entries({facts:3,scenarios:2,risks:2,schedule:1}))analysis[field]=analysis[field].filter(cited).slice(0,limit);
+ if(!cited(analysis.summary)){
+   const supported=analysis.facts[0]||analysis.scenarios[0]||analysis.risks[0];
+   if(!supported)throw Object.assign(Error('근거 기사가 연결된 요약을 생성하지 못했어요. 다시 분석해 주세요.'),{publicMessage:true,status:502});
+   analysis.summary=supported;
+ }
  analysis.companies=(analysis.companies||[]).filter(row=>directory.some(c=>c.code===row.code)&&typeof row.reason==='string');
  const validSources=value=>Array.isArray(value)&&value.length>0&&value.every(n=>Number.isInteger(n)&&n>=1&&n<=rows.length);
  analysis.companies=analysis.companies.filter(row=>validSources(row.sources));

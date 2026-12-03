@@ -4,7 +4,7 @@ import {stockNews} from './domesticMarket.js';
 import {naverStockBars} from './naverStocks.js';
 import {redis,shared} from './services.js';
 import directory from '../src/domestic.json' with {type:'json'};
-import {briefPeriod} from './briefPeriod.js';
+import {briefPeriod, newsInPeriod, koreanDate} from './briefPeriod.js';
 
 const archive=new Map();
 const snapshots=new Map();
@@ -27,10 +27,10 @@ export async function researchSignals(days,code){
  const merged=distinct([...archive.values(),...stored,...current]).filter(row=>Date.parse(row.date)>=cutoff&&(code||classifyMarketNews(row.title))).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,1500);
  archive.clear();for(const row of merged)archive.set(row.url,row);
  if(shared())await redis('SET','jukka:research:articles',JSON.stringify(merged),'EX',31*86400).catch(()=>null);
- const rows=merged.filter(row=>Date.parse(row.date)>=Date.now()-days*86400000&&(!code||current.some(item=>item.url===row.url)));
+ const rows=newsInPeriod(merged,period).filter(row=>!code||current.some(item=>item.url===row.url));
  // Balance days: a busy news day must not displace all earlier evidence.
  const grouped=new Map();
- for(const row of rows){const day=new Date(row.date).toISOString().slice(0,10);if(!grouped.has(day))grouped.set(day,[]);grouped.get(day).push(row);}
+ for(const row of rows){const day=koreanDate(Date.parse(row.date));if(!grouped.has(day))grouped.set(day,[]);grouped.get(day).push(row);}
  const balanced=[...grouped.values()].flatMap(items=>items.slice(0,Math.max(4,Math.floor(100/grouped.size)))).slice(0,100);
  const candidates=directory.filter(row=>(code?row.code===code:row.name.length>=2&&balanced.some(article=>article.title.includes(row.name)))).sort((a,b)=>balanced.filter(article=>article.title.includes(b.name)).length-balanced.filter(article=>article.title.includes(a.name)).length).slice(0,12);
  const prices=await Promise.allSettled(candidates.map(async row=>{

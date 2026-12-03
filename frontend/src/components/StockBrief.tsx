@@ -54,7 +54,7 @@ function BriefColumn({code, news, days}:{code:string; news:boolean; days:number}
         return <li key={row.url}>
           <a href={row.url} target="_blank" rel="noreferrer">{row.title}</a>
           <div className="brief-meta">{Number.isFinite(stamp) && <time dateTime={row.date}>{itemDate.format(stamp)}</time>}
-            {(row.publisher || !news) && <span>{news ? row.publisher : '전자공시시스템'}</span>}</div>
+            {(row.publisher || !news) && <span>{row.publisher || '전자공시시스템'}</span>}</div>
         </li>;
       })}</ul>{rows.length > 3 && <button className="brief-more" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
         {expanded ? label+' 접기' : label+' '+(rows.length-3)+'건 더 보기'}</button>}</>}

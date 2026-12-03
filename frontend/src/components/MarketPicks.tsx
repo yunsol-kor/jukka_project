@@ -31,7 +31,7 @@ export function MarketPicks({onSelect}:{onSelect:(stock:Company)=>void}){
     seen.add(row.code);return true;
   }).sort((a,b)=>Number(b.stance==='관심 후보')-Number(a.stance==='관심 후보')).slice(0,3);
   return <section className="market-picks" aria-label="AI 종목 후보" aria-busy={busy}>
-    <header className="market-picks-heading"><div><span><Sparkles size={14}/>AI 종목 발견</span><h2>지금 살펴볼 만한 종목</h2><p>최근 7일 뉴스와 주가 흐름으로, 앞으로 확인할 후보를 추려요.</p></div><button disabled={busy} onClick={()=>retry(n=>n+1)}><RefreshCw size={14}/>{busy?'분석 중…':'후보 새로고침'}</button></header>
+    <header className="market-picks-heading"><div><span><Sparkles size={14}/>AI 종목 분석</span><h2>분석 후보 종목</h2><p>최근 7일 뉴스·주가 기반</p></div><button disabled={busy} onClick={()=>retry(n=>n+1)}><RefreshCw size={14}/>{busy?'분석 중…':'후보 새로고침'}</button></header>
     <p className="market-picks-warning"><Info size={16}/><span><strong>미래 전망은 AI의 추정이며 틀릴 수 있어요.</strong> 결과를 그대로 믿고 투자하지 말고, 공시·실적과 감당할 손실 범위를 함께 확인하세요.</span></p>
     {busy&&!data&&<><p role="status" className="market-picks-status">뉴스의 기대 요인과 위험을 비교하고 있어요.</p><div className="market-picks-grid" aria-hidden="true">{[0,1,2].map(n=><div className="market-pick-skeleton" key={n}/>)}</div></>}
     {error&&<p className="market-picks-error" role="alert">{error}{data&&' 마지막 분석 결과를 표시해요.'}</p>}

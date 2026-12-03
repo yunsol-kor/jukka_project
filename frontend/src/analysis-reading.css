@@ -1,0 +1,135 @@
+.analysis-meta {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 18px;margin:20px 0 12px;color:#607568;font-size:13px;line-height:1.7;}
+.analysis-meta time {font-variant-numeric:tabular-nums;}
+.analysis-source-links {display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;}
+.analysis-source-links a {display:inline-flex;align-items:center;gap:4px;color:#326b49;font-size:13px;line-height:1.6;text-decoration:underline;text-underline-offset:3px;}
+.analysis-source-links small {font-size:12px;color:#80694a;font-weight:400;}
+.analysis-scope {font-size:13px;line-height:1.8;color:#5e7466;margin:-8px 0 20px;}
+.analysis-coverage-note,.analysis-update-note {font-size:14px;line-height:1.8;color:#785e35;background:#fcf7ec;border:1px solid #eaddbf;border-radius:9px;padding:12px 15px;margin:14px 0;overflow-wrap:anywhere;}
+.analysis-check-next {margin:16px 0 0;padding-top:12px;border-top:1px solid #e1e8e1;font-size:14px;line-height:1.8;color:#405d49;}
+.analysis-check-next strong {display:block;font-size:12px;color:#607767;margin-bottom:4px;}
+.analysis-unverified {font-size:13px;line-height:1.8;color:#80643d;margin:12px 0 0;}
+.news-reading-facts {padding:17px 20px;margin:0 0 18px;background:#f5f7f8;border:1px solid #e1e7e9;border-radius:11px;}
+.news-reading .news-reading-facts h4 {font-size:14px;color:#445e6a;margin:0 0 10px;}
+.news-reading-facts ul {padding-left:18px;margin:0;}
+.news-reading-facts li {font-size:15px;line-height:1.85;color:#3d535d;overflow-wrap:anywhere;}
+.news-reading-facts li+li {margin-top:12px;}
+.investment-verdict p,.community-takeaway p {font-size:19px!important;line-height:1.8!important;font-weight:550;color:#294933!important;word-break:keep-all;overflow-wrap:anywhere;}
+.investment-verdict {margin-top:12px;padding:20px;}
+.investment-factors {gap:14px;}
+.investment-factors>section {background:#fff;border:1px solid #dfe7e1;border-radius:11px;padding:18px;}
+.investment-factors>section:nth-child(2) {background:#fcf7f3;border-color:#ecdfd4;}
+.investment-factors>section:nth-child(3) {background:#f4f7fa;border-color:#dfe6ed;}
+.company-page .investment-factors h3 {font-size:16px;color:#35543f;margin-bottom:12px;}
+.investment-factors li,.investment-factors p {font-size:15px;color:#415a49;line-height:1.85;}
+.investment-factors li+li {margin-top:14px;}
+.investment-missing,.investment-footnote,.investment-sources>p {color:#627568;}
+.community-ai-intro small,.community-ai-heading p,.community-ai-footnote {color:#657a6c;}
+.community-card-reason {font-size:15px!important;color:#415b4b!important;line-height:1.85!important;}
+.community-insight-card h4 {line-height:1.7;overflow-wrap:anywhere;}
+.community-signal-strip {margin:16px 0;}
+.news-reading-meta,.news-reading-note,.news-impact header small {color:#5c7463;}
+.stock-news-summary-heading button,.investment-action,.community-analyze-button {min-height:44px;font-size:14px;}
+.entry-verdict h3 {font-size:23px;line-height:1.6;letter-spacing:-.5px;color:#294933;margin:0;word-break:keep-all;}
+.price-position {padding:20px;border:1px solid #dce5e9;border-radius:11px;background:#f3f6f8;margin:14px 0;}
+.price-position>span {font-size:13px;color:#5f7580;}
+.price-position h3 {font-size:26px;color:#365967;margin:6px 0;}
+.price-position p {font-size:15px;line-height:1.85;color:#45636b;}
+.price-position.low {background:#edf4fa;border-color:#d3e2ed;}
+.price-position.high {background:#fcf5eb;border-color:#ebddc4;}
+.price-position.high h3 {color:#866136;}
+.investment-assessment .entry-verdict p {font-size:15px!important;font-weight:400;line-height:1.85!important;}
+.entry-verdict.caution h3 {color:#805333;}
+.entry-price-context {padding:18px 0;border-bottom:1px solid #e2e9e3;}
+.entry-price-date {font-size:13px;color:#607568;margin:0 0 14px;}
+.entry-price-metrics {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0;}
+.entry-price-metrics dt {font-size:13px;color:#607568;line-height:1.7;}
+.entry-price-metrics dd {font-size:23px;font-weight:650;color:#334e3c;margin:4px 0 0;font-variant-numeric:tabular-nums;}
+.entry-price-range {margin-top:20px;}
+.entry-price-range>span {font-size:13px;color:#607568;}
+.entry-price-range meter {display:block;width:100%;height:16px;margin:8px 0;accent-color:#587c62;}
+.entry-price-range>div {display:flex;justify-content:space-between;gap:12px;color:#65796c;}
+.entry-price-range small {font-size:12px;}
+.entry-next {padding:15px;background:#f3f6f8;border-radius:9px;font-size:15px;color:#405968;line-height:1.8;margin:18px 0 10px;}
+.entry-next strong {display:block;font-size:13px;margin-bottom:4px;}
+.entry-rules {font-size:13px;color:#63766a;line-height:1.8;margin:10px 0 22px;}
+.entry-rules summary {cursor:pointer;min-height:36px;}
+.entry-rules p {margin:8px 0;}
+.entry-company-view {padding-top:18px;border-top:1px solid #dfe7e1;margin-top:20px;}
+.company-page .entry-company-view h3 {font-size:15px;color:#526b5b;margin:0 0 8px;}
+.entry-company-view p {font-size:15px;line-height:1.8;color:#425e4c;}
+@media(max-width:1050px) {.investment-factors {grid-template-columns:repeat(2,minmax(0,1fr));}.investment-factors>section:last-child {grid-column:1/-1;}}
+@media(max-width:720px) {.investment-factors {grid-template-columns:minmax(0,1fr);}.investment-factors>section {padding:16px;}.investment-verdict p,.community-takeaway p {font-size:17px!important;}.news-reading-facts {padding:16px;}.analysis-meta {font-size:12px;}}
+
+/* The investment result has one decision, one price context, and optional detail. */
+.investment-assessment {background:#fff;padding:26px;}
+.investment-assessment .entry-verdict {gap:9px;padding:24px;margin:22px 0 0;border:1px solid #dce7df;}
+.investment-assessment .entry-verdict>span {font-size:13px;font-weight:600;}
+.investment-assessment .entry-verdict h3 {font-size:25px;line-height:1.55;font-weight:700;max-width:32ch;}
+.investment-assessment .entry-verdict.caution {border-color:#ecdcc8;background:#fcf6ee;}
+.investment-assessment .entry-verdict.wait,.investment-assessment .entry-verdict.insufficient {border-color:#e0e6eb;background:#f4f6f8;}
+.investment-assessment .entry-verdict p {max-width:75ch;color:#4f6255!important;margin-top:3px;}
+.entry-position-simple {padding:23px 0;border-bottom:1px solid #e5ebe6;}
+.entry-position-heading {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;}
+.company-page .entry-position-heading h3 {font-size:16px;font-weight:600;color:#3f5947;margin:0;}
+.entry-position-heading strong {font-size:14px;font-weight:600;color:#466e85;border-radius:6px;background:#eef4f8;padding:5px 10px;}
+.entry-position-simple meter {display:block;width:100%;height:14px;accent-color:#637a70;}
+.entry-range-labels {display:flex;justify-content:space-between;gap:10px;font-size:12px;color:#73847a;margin:5px 0 13px;}
+.entry-position-simple p {font-size:14px;color:#566d5d;line-height:1.8;max-width:75ch;}
+.entry-position-simple>small {display:block;font-size:12px;color:#74847a;margin-top:8px;}
+.entry-current-quote {display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 16px;margin:0 0 4px;}
+.entry-current-quote>strong {font-size:32px;line-height:1.4;font-weight:700;letter-spacing:-.7px;font-variant-numeric:tabular-nums;color:#2e4937;}
+.entry-current-quote>strong>small {font-size:17px;font-weight:500;margin-left:5px;}
+.entry-current-quote>span {font-size:14px;line-height:1.7;font-variant-numeric:tabular-nums;}
+.entry-current-quote .quote-rise {color:#bb4e4e;}
+.entry-current-quote .quote-fall {color:#3f6fa7;}
+.entry-current-quote .quote-flat {color:#687b6d;}
+.entry-position-simple>.entry-quote-time {margin:3px 0 18px;}
+.investment-key-reasons {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:23px 0;}
+.investment-key-reasons>section {min-width:0;}
+.company-page .investment-key-reasons h3 {font-size:14px;font-weight:650;color:#3f7451;margin:0 0 8px;}
+.company-page .investment-key-reasons>section:last-child h3 {color:#96633e;}
+.investment-key-reasons p {font-size:15px;color:#40594a;line-height:1.85;word-break:keep-all;overflow-wrap:anywhere;}
+.investment-key-reasons .analysis-source-links {margin-top:6px;}
+.investment-key-reasons p+p {padding-top:14px;margin-top:14px;border-top:1px solid #e7ece7;}
+.investment-checklist {padding:20px;background:#f4f7f4;border:1px solid #e0e8e0;border-radius:11px;margin:0 0 18px;}
+.company-page .investment-checklist h3 {font-size:17px;color:#35533d;margin:0 0 8px;}
+.investment-checklist>p {font-size:14px;line-height:1.8;color:#5a7160;}
+.investment-checklist ol {list-style:none;padding:0;margin:18px 0 0;display:grid;gap:14px;}
+.investment-checklist ol>li {padding:17px;background:#fff;border:1px solid #e1e8e1;border-radius:9px;}
+.investment-checklist h4 {font-size:16px;line-height:1.6;color:#35533d;margin:0 0 7px;}
+.investment-checklist li>p {font-size:15px;color:#405a48;line-height:1.85;}
+.investment-checklist dl {margin:12px 0 0;display:grid;gap:10px;}
+.investment-checklist dl>div {display:grid;grid-template-columns:140px minmax(0,1fr);gap:12px;}
+.investment-checklist dt {font-size:13px;color:#467355;line-height:1.8;}
+.investment-checklist dl>div:last-child dt {color:#976544;}
+.investment-checklist dd {margin:0;font-size:14px;color:#536b5a;line-height:1.8;overflow-wrap:anywhere;}
+.investment-checklist>ul {padding-left:19px;margin:14px 0 0;}
+.investment-checklist>ul li {font-size:15px;line-height:1.85;color:#405a48;margin-top:9px;}
+.investment-assessment .entry-next {font-size:15px;background:#f3f6f3;color:#3f5b46;padding:16px 18px;margin:0 0 18px;}
+.investment-assessment .entry-next strong {font-size:13px;color:#4a6b53;}
+.investment-more {border-top:1px solid #e1e8e3;border-bottom:1px solid #e1e8e3;margin-top:18px;}
+.investment-more>summary {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;min-height:48px;font-size:14px;color:#536e5b;list-style:none;cursor:pointer;}
+.investment-more>summary::-webkit-details-marker {display:none;}
+.investment-more[open]>summary svg {transform:rotate(180deg);}
+.investment-more>section {padding:16px 0;border-top:1px solid #edf1ee;}
+.company-page .investment-more h3 {font-size:14px;color:#425e4b;margin:0 0 10px;}
+.investment-more p,.investment-more li {font-size:14px;color:#536a5b;line-height:1.85;overflow-wrap:anywhere;}
+.investment-more p+p {margin-top:10px;}
+.investment-more ul,.investment-more ol {padding-left:19px;margin:0;}
+.investment-more li+li {margin-top:9px;}
+.investment-more a {color:#416f51;text-decoration:underline;text-underline-offset:3px;}
+.investment-more li small {display:block;font-size:12px;color:#77867c;}
+.investment-more .entry-price-metrics dd {font-size:19px;}
+.investment-more .entry-price-metrics {margin-bottom:14px;}
+.investment-assessment .analysis-meta {font-size:12px;margin:13px 0 0;}
+.investment-assessment>.investment-missing:last-child {font-size:12px;margin-top:10px;}
+@media(max-width:720px) {
+ .investment-checklist {padding:16px;}
+ .investment-checklist dl>div {grid-template-columns:1fr;gap:3px;}
+ .investment-assessment {padding:19px 16px;}
+ .investment-assessment .entry-verdict {padding:19px 17px;}
+ .investment-assessment .entry-verdict h3 {font-size:21px;}
+ .investment-key-reasons {grid-template-columns:minmax(0,1fr);gap:18px;margin:20px 0;}
+ .investment-assessment .entry-next {padding:14px;}
+}
+

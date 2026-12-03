@@ -12,6 +12,8 @@ it('근거가 없는 소문을 미확인으로 표시하고 실패 출처·표�
   const fetcher=vi.fn(async()=>answer());vi.stubGlobal('fetch',fetcher);
   const result=await analyzeCommunity(stock,digest,[],{newsAvailable:false,filingsAvailable:false});
   expect(result.claims[0].verification).toBe('미확인');
+  expect(result.summary).toContain('수집한 게시글');
+  expect(result.summary).toContain('연결된 뉴스·공시 근거는 확인하지 못했어요');
   expect(result.claims[0].evidenceSources).toEqual([]);
   expect(result.sourceStatus[1]).toMatchObject({name:'팍스넷',available:false,analyzedCount:0});
   const [url,options]=fetcher.mock.calls[0];

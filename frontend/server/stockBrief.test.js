@@ -95,3 +95,44 @@ it('7일과 30일 공시 캐시를 분리하고 선택 기간을 제공처 요�
   expect(fetcher).toHaveBeenCalledTimes(2);
   expect(fetcher.mock.calls[1][0].searchParams.get('bgn_de')).toBe('20260103');
 });
+
+it('DART 키가 없으면 종목별 공개 거래소 공시를 페이지 조회하고 기간·출처·원문 링크를 유지한다', async()=>{
+  vi.stubEnv('DART_API_KEY','');
+  vi.setSystemTime(new Date('2026-03-10T00:00:00Z'));
+  const row=(id,date,code='005930')=>({itemCode:code,disclosureId:id,title:'거래소 공시 '+id,datetime:date+'T16:00:00'});
+  const fetcher=vi.fn(async input=>{
+    const url=new URL(input);
+    expect(url.pathname).toBe('/api/stock/005930/disclosure');
+    return Response.json(url.searchParams.get('page')==='1'
+      ? Array.from({length:50},(_,i)=>row(100+i,'2026-03-10'))
+      : [row(100,'2026-03-10'),row(200,'2026-03-04'),row(201,'2026-03-03'),row(202,'2026-03-11')]);
+  });
+  vi.stubGlobal('fetch',fetcher);
+  const result=await get('disclosures');
+  expect(result.status).toBe(200);
+  expect(result.body.rows).toHaveLength(51);
+  expect(result.body.rows.at(-1)).toMatchObject({date:'2026-03-04',publisher:'네이버페이 증권 · 거래소 공시',url:'https://m.stock.naver.com/domestic/stock/005930/notice/200'});
+  expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
+it('공개 공시 제공처 실패는 빈 결과로 숨기지 않고 재시도하며 종목·기간 캐시를 분리한다',async()=>{
+  vi.stubEnv('DART_API_KEY','');
+  vi.setSystemTime(new Date('2026-04-10T00:00:00Z'));
+  const fetcher=vi.fn().mockResolvedValueOnce(new Response(null,{status:503})).mockImplementation(async()=>Response.json([]));
+  vi.stubGlobal('fetch',fetcher);
+  expect((await get('disclosures')).status).toBe(503);
+  expect((await get('disclosures')).body.rows).toEqual([]);
+  await get('disclosures');
+  await get('disclosures','000660');
+  await get('disclosures','005930','30');
+  expect(fetcher).toHaveBeenCalledTimes(4);
+});
+
+it('공개 공시의 다른 종목 응답이나 비정상 본문을 정상 조회로 표시하지 않는다',async()=>{
+  vi.stubEnv('DART_API_KEY','');
+  vi.setSystemTime(new Date('2026-05-10T00:00:00Z'));
+  vi.stubGlobal('fetch',vi.fn().mockResolvedValueOnce(Response.json({error:'unavailable'}))
+    .mockResolvedValueOnce(Response.json([{itemCode:'000660',disclosureId:123,title:'다른 기업',datetime:'2026-05-10T10:00:00'}])));
+  expect((await get('disclosures')).status).toBe(503);
+  expect((await get('disclosures')).status).toBe(503);
+});

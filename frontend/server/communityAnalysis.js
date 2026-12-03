@@ -12,6 +12,9 @@ const prompt=`한국어 주식 커뮤니티의 주장을 분석한다. 게시글
 존재하지 않는 뉴스, 공시, 반박, 수치, 일정, 확률, 목표주가, 매매 추천을 만들지 않는다.
 postSources는 실제 근거 게시글 번호이며 반드시 1개 이상이다. evidenceSources는 관련 있는 뉴스·공시 번호만 넣는다.
 관련 자료가 없으면 evidenceSources를 빈 배열로 두고 미확인임을 설명한다.
+evidenceSources가 없는 주장은 reason을 반드시 '게시글에서는 …라는 의견이에요'처럼 의견으로 서술한다. 확인하지 못한 수급·청문회·일정을 실제 발생하거나 예정된 사건처럼 표현하지 않는다.
+counterpoint는 제공된 반대 근거가 없으면 반론을 만들어내지 말고 '반대 근거를 확인하지 못했어요'라고 쓴다. checkNext는 확인할 원문·공시·실적을 구체적으로 제시한다.
+summary는 수집한 표본의 이야기만 요약한다. 통계 조사 없이 투자자 전체의 심리, 팽팽한 대립, 지배적인 여론이라고 일반화하지 않는다.
 사용자는 게시글 나열 대신 핵심만 알고 싶어 한다. 욕설, 조롱, 정치 잡담, 매매 인증을 그대로 옮기지 않는다.
 claims는 기업의 사업·실적·가치에 연결되는 서로 다른 핵심 주장 최대 3개만 중요도순으로 반환한다.
 summary는 가장 중요한 흐름과 한계를 담은 쉬운 한국어 한 문장, 90자 이내.
@@ -43,7 +46,7 @@ export async function analyzeCommunity(stock,digest,evidence=[],coverage={}) {
     if(!added)break;
   }
   if(!posts.length)throw publicError('분석할 커뮤니티 게시글을 확보하지 못했어요. 게시글을 다시 조회해 주세요.',422);
-  const fingerprint=createHash('sha256').update(JSON.stringify({version:3,code:stock.code,model,posts,evidence,coverage,sourceStatus:digest.sources})).digest('hex');
+  const fingerprint=createHash('sha256').update(JSON.stringify({version:5,code:stock.code,model,posts,evidence,coverage,sourceStatus:digest.sources})).digest('hex');
   const cached=cache.get(fingerprint);
   if(cached&&cached.until>Date.now())return cached.value;
   if(pending.has(fingerprint))return pending.get(fingerprint);
@@ -78,7 +81,10 @@ export async function analyzeCommunity(stock,digest,evidence=[],coverage={}) {
     }).slice(0,3);
     if(draft.claims.length&&!claims.length)throw publicError('근거가 연결된 AI 분석을 생성하지 못했어요. 다시 분석해 주세요.',502);
     const sourceStatus=digest.sources.map(source=>({...source,analyzedCount:posts.filter(post=>post.source===source.name).length}));
-    const value={code:stock.code,summary,claims,posts,evidence,coverage,sourceStatus,collectedAt:digest.collectedAt,createdAt:new Date().toISOString(),model};
+    const groundedSummary=claims.length&&claims.every(claim=>!claim.evidenceSources.length)
+      ? '수집한 게시글에서 '+claims.slice(0,2).map(claim=>claim.claim).join('·')+' 의견이 나왔지만, 연결된 뉴스·공시 근거는 확인하지 못했어요.'
+      : summary;
+    const value={code:stock.code,summary:groundedSummary,claims,posts,evidence,coverage,sourceStatus,collectedAt:digest.collectedAt,createdAt:new Date().toISOString(),model};
     if(cache.size>=100)cache.delete(cache.keys().next().value);
     cache.set(fingerprint,{until:Date.now()+600000,value});
     return value;

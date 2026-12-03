@@ -29,7 +29,7 @@ export function MarketBrowser({onSelect,onNews}:{onSelect:(c:Company)=>void;onNe
  }
  return <section className="dashboard">
   <div className="page-heading">
-   <div><span className="home-eyebrow">TODAY’S MARKET</span><h1>오늘의 시장, 한눈에.</h1><p>시장의 흐름을 살피고, 눈여겨볼 기업을 발견하세요.</p></div>
+   <div><h1>국내 주식</h1><p>주가·거래량·거래대금 순위</p></div>
    <div className="session-info"><span className={'session-pill '+(data?.status==='OPEN'?'is-open':'')}>{data?.status==='OPEN'?'장중':data?.status==='CLOSE'?'장 마감':'시장 정보'}</span><time>{new Date().toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'long'})}</time></div>
   </div>
   <div className="dashboard-layout">
@@ -62,8 +62,8 @@ export function MarketBrowser({onSelect,onNews}:{onSelect:(c:Company)=>void;onNe
    <aside className="dashboard-aside">
     <section className="market-picks-entry">
      <button className="market-picks-toggle" aria-label="AI 종목 추천" aria-expanded={picksOpen} aria-controls="home-market-picks" onClick={()=>setPicksOpen(open=>!open)}>
-      <span className="picks-card-top"><span className="picks-card-icon"><Sparkles size={20}/></span><span className="picks-card-label">AI INSIGHT</span></span>
-      <span className="picks-card-copy"><strong>다음에 눈여겨볼<br/>종목은 뭘까?</strong><small>뉴스와 주가 속에서 찾은 투자 힌트.<br/>기대 요인과 위험까지 함께 살펴봐요.</small></span>
+      <span className="picks-card-top"><span className="picks-card-icon"><Sparkles size={20}/></span><span className="picks-card-label">AI 분석</span></span>
+      <span className="picks-card-copy"><strong>AI 종목 분석</strong><small>뉴스·주가 기반 후보와 위험 요인</small></span>
       <span className="picks-card-cta">{picksOpen?'AI 종목 추천 접기':'AI 종목 추천 보기'}<ArrowUpRight size={17}/></span>
      </button>
      {picksOpen&&<div id="home-market-picks"><MarketPicks onSelect={onSelect}/></div>}
@@ -73,7 +73,7 @@ export function MarketBrowser({onSelect,onNews}:{onSelect:(c:Company)=>void;onNe
      {!volume.data&&!volume.failed&&<p className="aside-caption" role="status">거래량 조회 중</p>}
      {(volume.data?.rows||[]).slice(0,5).map((row,index)=><button className="volume-company" key={row.code} onClick={()=>open(row.code)}><span className="volume-rank">{index+1}</span><CompanyLogo code={row.code} size="small"/><span><strong>{row.name}</strong><small>{number(row.volume)}주</small></span><b className={row.change>=0?'price-up':'price-down'}>{signed(row.change)}</b></button>)}
     </section>
-    <section className="aside-card"><div className="card-heading"><div><Newspaper size={17}/><h2>지금 시장 소식</h2></div><button className="icon-link" onClick={onNews} aria-label="시장 뉴스 전체 보기"><ArrowUpRight size={17}/></button></div>
+    <section className="aside-card"><div className="card-heading"><div><Newspaper size={17}/><h2>시장 뉴스</h2></div><button className="icon-link" onClick={onNews} aria-label="시장 뉴스 전체 보기"><ArrowUpRight size={17}/></button></div>
      {(news.data?.rows||[]).slice(0,3).map(row=><a className="aside-news" key={row.url} href={row.url} target="_blank" rel="noreferrer"><small>{row.publisher}</small><strong>{row.title}</strong></a>)}
      {news.failed&&<p className="aside-caption">뉴스 연결을 확인하고 있어요.</p>}
      {!news.data&&!news.failed&&<p className="aside-caption" role="status">뉴스 조회 중</p>}

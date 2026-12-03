@@ -18,9 +18,9 @@ it('핵심과 호재·주의를 먼저 보여주고 기업 조건과 원문은 �
  const onSelect=vi.fn(),user=userEvent.setup();render(<MarketNews onSelect={onSelect}/>);
  await user.click(screen.getByRole('button',{name:'최근 7일'}));await user.click(screen.getByRole('button',{name:'AI 분석하기'}));
  expect(await screen.findByText('실적 개선 기대가 있지만 수요 확인이 필요해요.')).toBeVisible();
- expect(within(screen.getByRole('region',{name:'호재로 볼 수 있는 점'})).getByText('공급 계약이 매출 증가로 이어질 수 있어요.')).toBeVisible();
- expect(within(screen.getByRole('region',{name:'악재·주의할 점'})).getByText('고객 수요가 줄어들 수 있어요.')).toBeVisible();
- expect(screen.getByText('공급 계약 체결이 보도됐어요.')).not.toBeVisible();
+ expect(within(screen.getByRole('region',{name:'기대 요인'})).getByText('공급 계약이 매출 증가로 이어질 수 있어요.')).toBeVisible();
+ expect(within(screen.getByRole('region',{name:'위험 요인'})).getByText('고객 수요가 줄어들 수 있어요.')).toBeVisible();
+ expect(screen.getByText('공급 계약 체결이 보도됐어요.')).toBeVisible();
  await user.click(screen.getByText(/확인된 사실·분석 근거/));expect(screen.getByRole('link',{name:/반도체 실제 기사/})).toHaveAttribute('href','https://example.com/source');
  expect(document.querySelectorAll('.news-candidate')).toHaveLength(2);
  await user.click(screen.getAllByText('확인할 조건·근거')[0]);expect(screen.getAllByText('다음 실적 공개 때 확인하세요.')[0]).toBeVisible();

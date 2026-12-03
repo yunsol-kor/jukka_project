@@ -81,7 +81,7 @@ function Workspace({account,storageKey}:{account?:RemoteAccount;storageKey:strin
  const toggleSave = () => toggleSavedCode(stock.code);
  return <div className={'simple-app redesigned-app'+(view==='home'?' home-view':'')}>
   <a className="skip-link" href="#main">본문으로 건너뛰기</a>
-  <header className="simple-header"><div className="simple-header-inner"><button className="simple-brand" onClick={()=>navigate('home')} aria-label="주까 홈"><img className="brand-symbol" src="/brand/symbol.svg" width="48" height="48" alt=""/><span className="brand-name">주까<span className="brand-wordmark-dot" aria-hidden="true">.</span></span></button><span className="brand-tagline">주식의 속을 들여다보다</span><Search recent={recent} onSelect={select} onListedSelect={item=>select(company(item))}/><AccountMenu/></div></header>
+  <header className="simple-header"><div className="simple-header-inner"><button className="simple-brand" onClick={()=>navigate('home')} aria-label="주까 홈"><img className="brand-symbol" src="/brand/symbol.svg" width="48" height="48" alt=""/><span className="brand-name">주까<span className="brand-wordmark-dot" aria-hidden="true">.</span></span></button><span className="brand-tagline">주식 분석 사이트</span><Search recent={recent} onSelect={select} onListedSelect={item=>select(company(item))}/><AccountMenu/></div></header>
   <div className={'workspace-grid'}>
    <aside className="workspace-sidebar">
      <div className="workspace-sidebar-inner">
@@ -94,16 +94,16 @@ function Workspace({account,storageKey}:{account?:RemoteAccount;storageKey:strin
      </div></aside>
    <main id="main" className={view==='explore'?'simple-main company-page':'simple-main'}>{account?.controls}
    {view==='home'?<MarketBrowser mode="ranking" onSelect={select} onNews={()=>navigate('market')}/>:view==='market'?<MarketNews onSelect={select}/>:view==='watchlist'?<>
-    <div className="page-heading"><div><span className="page-context">나의 투자</span><h1>관심종목</h1><p>눈여겨보는 기업을 한곳에 모아보세요.</p></div></div>{savedCompanies.length?<div className="simple-saved-list">{savedCompanies.map(item=><button key={item.code} aria-label={item.name+' 상세 보기'} onClick={()=>select(item)}><CompanyLogo code={item.code} mic={item.mic}/><span>{item.name}<small>{item.code}</small></span></button>)}</div>:<p>관심종목을 추가해보세요.</p>}
+    <div className="page-heading"><div><span className="page-context">나의 투자</span><h1>관심종목</h1><p>저장한 종목 목록</p></div></div>{savedCompanies.length?<div className="simple-saved-list">{savedCompanies.map(item=><button key={item.code} aria-label={item.name+' 상세 보기'} onClick={()=>select(item)}><CompanyLogo code={item.code} mic={item.mic}/><span>{item.name}<small>{item.code}</small></span></button>)}</div>:<p>저장한 관심종목이 없습니다.</p>}
     <section className="recent-stocks" aria-labelledby="recent-stocks-heading">
-     <div className="recent-stocks-heading"><h2 id="recent-stocks-heading"><Clock size={18} aria-hidden="true"/>최근 본 종목</h2><p>최근 살펴본 5개 종목이에요. 별표를 눌러 관심종목에 담아보세요.</p></div>
+     <div className="recent-stocks-heading"><h2 id="recent-stocks-heading"><Clock size={18} aria-hidden="true"/>최근 본 종목</h2><p>최근 조회한 5개 종목 · 별표로 관심종목 추가</p></div>
      {recent.length?<ul className="recent-stocks-list">{recent.slice(0,5).map(item=>{
       const selected=saved.includes(item.code);
       return <li key={item.code}>
        <button className="recent-stock-open" aria-label={item.name+' 다시 보기'} onClick={()=>select(company(item))}><CompanyLogo code={item.code} mic={item.mic}/><span><strong>{item.name}</strong><small>{item.code} · {item.market}</small></span></button>
        <button className="recent-stock-save" aria-label={item.name+(selected?' 관심종목에서 삭제':' 관심종목에 추가')} aria-pressed={selected} disabled={account?.busy} onClick={()=>toggleSavedCode(item.code)}><Star size={20} fill={selected?'currentColor':'none'} aria-hidden="true"/></button>
       </li>;
-     })}</ul>:<p className="recent-stocks-empty">아직 살펴본 종목이 없어요. 종목을 검색해 상세 화면을 열어보세요.</p>}
+     })}</ul>:<p className="recent-stocks-empty">최근 조회한 종목이 없습니다.</p>}
     </section>
    </>:<>
     <section className="simple-company" aria-label="기업 핵심 정보">
@@ -118,13 +118,13 @@ function Workspace({account,storageKey}:{account?:RemoteAccount;storageKey:strin
      </section>
      <FinancialOverview key={stock.code} company={stock.name} reports={financials} loading={filings.loading} error={filings.error} onRetry={filings.retry} onSources={report=>setDialog({type:'evidence',report})} onTerm={term=>setDialog({type:'term',term})}/>
      </div>
-     <InvestmentAssessment key={'assessment-'+stock.code} code={stock.code}/>
+     <InvestmentAssessment key={'assessment-'+stock.code} code={stock.code} currentQuote={quote.data} quoteDelayed={quote.failed}/>
      <NewsInsights key={'news-'+stock.code} stock={stock}/>
      </section>
      <CompanyFilings key={'filings-'+stock.code} code={stock.code} rows={filings.rows.filter(row=>row.source!=='naver')}/>
      <section className="simple-related" aria-label="관련 회사"><h2>관련 기업</h2>{related.length?<div className="simple-related-list">{related.slice(0,relatedLimit).map(({stock:item,reason})=><button key={item.code} aria-label={item.name+' 살펴보기'} onClick={()=>select(item)}><CompanyLogo code={item.code} mic={item.mic} size="small"/><strong>{item.name}</strong><small>{reason}</small></button>)}{related.length>relatedLimit&&<button onClick={()=>setRelatedLimit(n=>n+6)}>관련 기업 더보기</button>}</div>:<p>확인된 관련 기업이 없어요.</p>}</section>
    </>}
    </main></div>
-   {dialog&&<Modal title={dialog.type==='term'?dialog.term+' 쉽게 이해하기':'재무 자료의 근거'} onClose={closeDialog}>{dialog.type==='term'?<div className="term-content"><h3>{glossary[dialog.term].title}</h3><p>{glossary[dialog.term].description}</p><p>{glossary[dialog.term].note}</p><p>{stock.name} · 공개 수치가 있는 기간과 같은 업종 기업을 함께 비교하세요.</p></div>:<AnalysisSources company={stock.name} report={dialog.type==='evidence'?dialog.report:financials.at(-1)}/>}</Modal>}
+   {dialog&&<Modal title={dialog.type==='term'?dialog.term+' 용어 설명':'재무 자료의 근거'} onClose={closeDialog}>{dialog.type==='term'?<div className="term-content"><h3>{glossary[dialog.term].title}</h3><p>{glossary[dialog.term].description}</p><p>{glossary[dialog.term].note}</p><p>{stock.name} · 공개 수치가 있는 기간과 같은 업종 기업을 함께 비교하세요.</p></div>:<AnalysisSources company={stock.name} report={dialog.type==='evidence'?dialog.report:financials.at(-1)}/>}</Modal>}
   </div>;
 }

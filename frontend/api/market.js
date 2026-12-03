@@ -11,7 +11,7 @@ import { companies, headlines, analyze } from '../server/research.js';
 import {stockNews} from '../server/domesticMarket.js';
 import {analyzeCommunity} from '../server/communityAnalysis.js';
 import {assessInvestment,investmentValuation} from '../server/investmentAssessment.js';
-import {naverCurrentQuote} from '../server/naverStocks.js';
+import {naverCurrentQuote,naverStockBars} from '../server/naverStocks.js';
 import directory from '../src/domestic.json' with {type:'json'};
 const codes = Object.keys(companies);
 
@@ -46,11 +46,12 @@ export default async function handler(req,res) {
     const stock=directory.find(row=>row.code===code);
     if(!stock)return res.status(400).json({error:'종목코드를 확인해 주세요.'});
     try{
-      const [reports,quote,valuation,news,filings]=await Promise.all([
+      const [reports,quote,valuation,news,filings,bars]=await Promise.all([
         naverFinancials(code).catch(()=>[]),naverCurrentQuote(code).catch(()=>null),investmentValuation(code).catch(()=>null),
         briefNews(stock).catch(()=>null),recentDisclosures(stock).catch(()=>null),
+        naverStockBars(code).catch(()=>null),
       ]);
-      return res.json(await assessInvestment(stock,{reports,quote,valuation,news,filings}));
+      return res.json(await assessInvestment(stock,{reports,quote,valuation,news,filings,bars}));
     }catch(error){return res.status(error.publicMessage?error.status:502).json({error:error.publicMessage?error.message:'AI 투자 판단을 불러오지 못했어요.'});}
   }
   if(topic==='communityAnalysis') {

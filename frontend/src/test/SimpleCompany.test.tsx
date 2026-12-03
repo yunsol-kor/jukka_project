@@ -12,7 +12,7 @@ describe('핵심만 보는 기업 화면', () => {
   expect(screen.getByText(/2026년 3분기 · 연결 실적 · 삼성전자 공식 자료/)).toBeInTheDocument();
   expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button',{name:'PER 용어 설명'}));
-  expect(screen.getByRole('dialog',{name:'PER 쉽게 이해하기'})).toBeInTheDocument();
+  expect(screen.getByRole('dialog',{name:'PER 용어 설명'})).toBeInTheDocument();
  });
  it('같은 사업의 관련 회사를 누르면 설명과 요약도 함께 바뀐다', async () => {
   const user=userEvent.setup(); render(<App/>);

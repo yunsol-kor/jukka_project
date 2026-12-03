@@ -37,7 +37,7 @@ it('방문 기록이 없으면 검색 안내를 보여준다', async () => {
   window.history.replaceState({}, '', '/');
   render(<App />);
   await userEvent.click(screen.getByRole('button', { name: '관심 종목 보기' }));
-  expect(screen.getByRole('region', { name: '최근 본 종목' })).toHaveTextContent('아직 살펴본 종목이 없어요.');
+  expect(screen.getByRole('region', { name: '최근 본 종목' })).toHaveTextContent('최근 조회한 종목이 없습니다.');
 });
 
 it('최근 종목 저장은 연결된 계정을 사용하고 저장 중에는 중복 요청을 막는다', async () => {

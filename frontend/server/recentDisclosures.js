@@ -4,6 +4,37 @@ import { companies } from './research.js';
 const cache = new Map();
 const marketClass = {KOSPI: 'Y', KOSDAQ: 'K', KONEX: 'N'};
 
+async function loadPublicFilings(code, period) {
+  const filings = new Map();
+  const signal = AbortSignal.timeout(10000);
+  let previousTail;
+  for (let page = 1; page <= 20; page++) {
+    const response = await fetch(`https://m.stock.naver.com/api/stock/${code}/disclosure?page=${page}&pageSize=50`, {signal});
+    if (!response.ok) throw Error('Public disclosures unavailable');
+    const rows = await response.json();
+    if (!Array.isArray(rows)) throw Error('Invalid public disclosures');
+    if (!rows.length) return [...filings.values()];
+    let oldest;
+    for (const row of rows) {
+      const date = typeof row.datetime === 'string' ? row.datetime.slice(0,10) : '';
+      if (row.itemCode !== code || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date))
+        || !/^\d+$/.test(String(row.disclosureId)) || typeof row.title !== 'string' || !row.title.trim()) {
+        throw Error('Invalid public disclosure row');
+      }
+      if (!oldest || date < oldest) oldest = date;
+      if (date < period.start || date > period.end) continue;
+      filings.set(String(row.disclosureId), {code, title:row.title, date,
+        url:`https://m.stock.naver.com/domestic/stock/${code}/notice/${row.disclosureId}`,
+        publisher:'네이버페이 증권 · 거래소 공시'});
+    }
+    if (oldest < period.start || rows.length < 50) return [...filings.values()].sort((a,b)=>b.date.localeCompare(a.date));
+    const tail = String(rows.at(-1).disclosureId);
+    if (tail === previousTail) throw Error('Repeated public disclosure page');
+    previousTail = tail;
+  }
+  throw Error('Incomplete public disclosures');
+}
+
 async function loadFilings(period, scope) {
   const start = period.start.replaceAll('-', '');
   const end = period.end.replaceAll('-', '');
@@ -39,14 +70,14 @@ async function loadFilings(period, scope) {
 }
 
 export async function recentDisclosures(stock, period = briefPeriod()) {
-  if (!process.env.DART_API_KEY) throw Error('Missing DART key');
+  const publicSource = !process.env.DART_API_KEY?.trim();
   const corporation = companies[stock.code]?.[1];
   const market = marketClass[stock.market];
   const scope = corporation ? {corp_code: corporation} : market ? {corp_cls: market} : {};
-  const key = [corporation || market || 'all',period.start,period.end].join(':');
+  const key = [publicSource ? 'naver:'+stock.code : corporation || market || 'all',period.start,period.end].join(':');
   let entry = cache.get(key);
   if (!entry || entry.end !== period.end || entry.until <= Date.now()) {
-    entry = {end: period.end, until: Date.now() + 300000, promise: loadFilings(period, scope)};
+    entry = {end: period.end, until: Date.now() + 300000, promise: publicSource ? loadPublicFilings(stock.code,period) : loadFilings(period, scope)};
     cache.set(key, entry);
     entry.promise.catch(() => { if (cache.get(key) === entry) cache.delete(key); });
   }

@@ -15,7 +15,7 @@ export function parseNaverFinancials(data, code, annual) {
     if (revenue === null || profit === null) return [];
     const month = Number(period.key.slice(4));
     return [{year:Number(period.key.slice(0,4)), ...(annual ? {} : {quarter:Math.ceil(month/3)}),
-      periodEnd:period.key.slice(0,4)+'-'+period.key.slice(4), revenue, profit, source:'naver',
+      periodEnd:period.key.slice(0,4)+'-'+period.key.slice(4), revenue, profit, source:'naver', basis:annual?'annual':'single-quarter',
       document:'재무 실적', url:'https://stock.naver.com/domestic/stock/'+code+'/finance'}];
   });
 }

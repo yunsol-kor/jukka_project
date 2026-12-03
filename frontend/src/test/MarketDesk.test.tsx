@@ -86,7 +86,7 @@ it('이전 연간 보고서와 같은 기간의 OpenDART 분기 자료가 있을
   vi.spyOn(globalThis,'fetch').mockImplementation(async input=>Response.json(String(input).includes('topic=financials')
     ? {rows:[{year:2025,revenue:333.61,profit:43.6,url},{year:2026,quarter:3,revenue:195.25,profit:107.44,url}]} : {}));
   render(<App/>);
-  await userEvent.click(screen.getByRole('button',{name:/재무 근거 살펴보기/}));
+  await userEvent.click(screen.getByRole('button',{name:/재무 자료 출처/}));
   const dialog=screen.getByRole('dialog');
   expect(await within(dialog).findByRole('link',{name:'2026년 3분기 보고서 원문'})).toHaveAttribute('href',url);
   expect(within(dialog).getByText('195.25조 원')).toBeInTheDocument();

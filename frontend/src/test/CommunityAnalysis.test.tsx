@@ -17,15 +17,16 @@ it('호재와 짧은 설명을 먼저 보여주고 반대 근거·원문·분석
   await userEvent.click(screen.getByRole('button',{name:'AI 요약 보기'}));
   expect(await screen.findByText(value.summary)).toBeVisible();
   expect(fetcher).toHaveBeenCalledWith('/api/market?topic=communityAnalysis&code=005930',expect.objectContaining({method:'POST'}));
-  const positive=screen.getByRole('article',{name:'호재: '+value.claims[0].claim});
+  const positive=screen.getByRole('article',{name:'호재 주장: '+value.claims[0].claim});
   expect(within(positive).getByText('미확인')).toBeVisible();
   expect(within(positive).getByText(value.claims[0].reason)).toBeVisible();
+  expect(within(positive).getByText(value.claims[0].checkNext)).toBeVisible();
   expect(within(positive).getByText(value.claims[0].counterpoint)).not.toBeVisible();
   expect(screen.queryByText('공급계약 소문 글')).toBeNull();
   await userEvent.click(within(positive).getByText('근거·확인할 점'));
   expect(within(positive).getByText(value.claims[0].counterpoint)).toBeVisible();
   expect(within(positive).getByRole('link',{name:'네이버 증권 원문 1'})).toHaveAttribute('href','https://example.org/post');
-  expect(screen.getByText(/공시 대조 자료를 확보하지 못했어요/)).not.toBeVisible();
+  expect(screen.getByText(/공시 대조 자료를 확보하지 못했어요/)).toBeVisible();
   await userEvent.click(screen.getByText('분석에 사용한 자료'));
   expect(screen.getByText(/팍스넷 자료는 조회하지 못해 제외/)).toBeVisible();
   expect(screen.getByText(/공시 대조 자료를 확보하지 못했어요/)).toBeVisible();

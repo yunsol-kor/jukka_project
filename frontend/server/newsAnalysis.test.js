@@ -3,7 +3,7 @@ const mocks=vi.hoisted(()=>({research:vi.fn(),generate:vi.fn(),redis:vi.fn(),sha
 vi.mock('./researchSignals.js',()=>({researchSignals:mocks.research}));
 vi.mock('./geminiAnalysis.js',()=>({geminiAnalysis:mocks.generate}));
 vi.mock('./services.js',()=>({shared:()=>mocks.shared,redis:mocks.redis}));
-const analysis=()=>({summary:'실제 기사에 기반한 분석이에요.',facts:[],scenarios:[],risks:[],schedule:[],companies:[],events:[]});
+const analysis=()=>({summary:'실제 기사에 기반한 분석이에요. [1]',facts:[],scenarios:[],risks:[],schedule:[],companies:[],events:[]});
 const context=()=>({rows:[{title:'기사',url:'https://example.com',date:new Date().toISOString()}],priceContext:[],coverage:{articleCount:1}});
 beforeEach(()=>{vi.resetModules();mocks.shared=false;mocks.research.mockReset();mocks.generate.mockReset();mocks.redis.mockReset();vi.stubEnv('GEMINI_API_KEY','test');});
 afterEach(()=>vi.unstubAllEnvs());
@@ -20,4 +20,18 @@ it('제공처 실패를 재시도 가능한 오류로 전달한다',async()=>{
 });
 it('동일한 근거의 성공 결과를 재사용한다',async()=>{
  mocks.research.mockResolvedValue(context());mocks.generate.mockResolvedValue(analysis());await run();await run();expect(mocks.generate).toHaveBeenCalledTimes(1);
+});
+
+it('근거 없는 문장과 범위 밖 번호를 제외하고 요약도 유효한 기사 근거로 제한한다',async()=>{
+ mocks.research.mockResolvedValue(context());
+ mocks.generate.mockResolvedValue({...analysis(),summary:'출처 없는 낙관적 결론이에요.',facts:['확인할 보도예요. [1]','없는 자료예요. [99]'],scenarios:['근거 없는 전망이에요.'],risks:['자료가 맞지 않아요. [1, 99]']});
+ const res=await run();
+ expect(res.value.analysis.summary).toBe('확인할 보도예요. [1]');
+ expect(res.value.analysis.facts).toEqual(['확인할 보도예요. [1]']);
+ expect(res.value.analysis.scenarios).toEqual([]);expect(res.value.analysis.risks).toEqual([]);
+});
+
+it('어느 문장에도 유효한 기사 번호가 없으면 성공한 분석으로 반환하지 않는다',async()=>{
+ mocks.research.mockResolvedValue(context());mocks.generate.mockResolvedValue({...analysis(),summary:'출처 없는 결론이에요.'});
+ const res=await run();expect(res.code).toBe(502);expect(res.value.error).toContain('근거 기사가 연결된 요약');
 });

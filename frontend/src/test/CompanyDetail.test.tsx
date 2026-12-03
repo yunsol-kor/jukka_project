@@ -24,7 +24,7 @@ it('예시 밖의 기업도 동일한 상세 순서를 사용하고 빠른 전�
   expect(screen.getByText('+2,000원')).toBeVisible();
   const chart=await screen.findByRole('region',{name:'주가 차트'});
   const business=screen.getByRole('region',{name:'사업 설명'});
-  const finance=screen.getByRole('heading',{name:'숫자로 보는 기업'});
+  const finance=screen.getByRole('heading',{name:'재무 실적'});
   const brief=screen.getByRole('region',{name:'종목 브리핑'});
   expect(chart.compareDocumentPosition(business)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(business.compareDocumentPosition(finance)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

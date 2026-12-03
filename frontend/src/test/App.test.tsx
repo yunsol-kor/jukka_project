@@ -47,14 +47,14 @@ describe('주까 핵심 사용자 과업', () => {
   it('재무 용어 설명을 열고 닫는다', async () => {
     const user = userEvent.setup(); render(<App />);
     await user.click(screen.getByRole('button', { name: 'PER 용어 설명' }));
-    expect(screen.getByRole('dialog', { name: 'PER 쉽게 이해하기' })).toHaveTextContent('주가수익비율');
+    expect(screen.getByRole('dialog', { name: 'PER 용어 설명' })).toHaveTextContent('주가수익비율');
     await user.click(screen.getByRole('button', { name: '닫기' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('공식 IR과 OpenDART 링크를 확인할 수 있다', async () => {
     const user = userEvent.setup(); render(<App />);
-    await user.click(screen.getByRole('button', { name: /재무 근거 살펴보기/ }));
+    await user.click(screen.getByRole('button', { name: /재무 자료 출처/ }));
     const dialog = screen.getByRole('dialog', { name: '재무 자료의 근거' });
     expect(dialog).toHaveTextContent('삼성전자 공식 자료');
     expect(within(dialog).getByRole('link', { name: /OpenDART/ })).toHaveAttribute('href', 'https://opendart.fss.or.kr/');

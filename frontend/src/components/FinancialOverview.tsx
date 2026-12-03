@@ -24,10 +24,10 @@ export function FinancialOverview({ company, reports, loading, error, onRetry, o
 
   return <section className="overview-finance live-finance" id="financial-overview">
     <div className="financial-overview-heading">
-      <div><h3>숫자로 보는 기업</h3>
+      <div><h3>재무 실적</h3>
         <p>{latest ? (latest.periodEnd ? latest.periodEnd+' 마감' : filingPeriod(latest)) + (latest.source==='naver'?' · 실적 · ':' · 연결 실적 · ') + filingSource(latest, company) : '재무 실적'}</p>
       </div>
-      {latest && <button className="source-action" onClick={()=>onSources(latest)}>재무 근거 살펴보기 <ArrowRight size={15}/></button>}
+      {latest && <button className="source-action" onClick={()=>onSources(latest)}>재무 자료 출처 <ArrowRight size={15}/></button>}
     </div>
     {loading && <p role="status">재무 자료 조회 중…</p>}
     {error && <p role="alert">{error} {reports.length>0&&'아래는 확보된 마지막 자료예요.'} <button onClick={onRetry}>재무 다시 조회</button></p>}

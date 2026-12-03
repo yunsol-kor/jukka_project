@@ -23,8 +23,30 @@ it('실제 자료를 번호와 함께 전달하고 근거 있는 검토 의견�
  expect(JSON.parse(JSON.parse(options.body).contents[0].parts[0].text).sources[1].number).toBe(2);
 });
 it('가격 지표가 없거나 영업 적자면 긍정 판단을 관망으로 낮춘다',async()=>{
- model();expect((await assessInvestment(stock,{...context(),valuation:null})).stance).toBe('관망');
+ model();const missing=await assessInvestment(stock,{...context(),valuation:null});expect(missing.stance).toBe('관망');expect(missing.summary).not.toBe(draft.summary);
  const ctx=context();ctx.reports[0].profit=-1;expect((await assessInvestment(stock,ctx)).stance).toBe('관망');
+});
+
+it('입력 순서와 무관하게 최신 실적으로 판단하고 과거 이익으로 최근 적자를 덮지 않는다',async()=>{
+ model();const ctx=context();ctx.quote.price=100003;
+ ctx.reports=[{...ctx.reports[0],profit:-1},{...ctx.reports[0],quarter:2,periodEnd:'2026-06',profit:2}];
+ const result=await assessInvestment(stock,ctx);
+ expect(result.stance).toBe('관망');expect(result.summary).toContain('추가 확인');
+});
+
+it('단독 분기의 수치 기준을 모델에 전달하고 누적 실적으로 바꾼 결과는 거절한다',async()=>{
+ const fetcher=model({...draft,positives:[{text:'누적 영업이익이 크게 증가했어요.',sources:[2]}]});
+ const ctx=context();ctx.quote.price=100004;ctx.reports[0].source='naver';
+ await expect(assessInvestment(stock,ctx)).rejects.toThrow('분기 실적과 누적 실적');
+ const input=JSON.parse(JSON.parse(fetcher.mock.calls[0][1].body).contents[0].parts[0].text);
+ expect(input.sources.find(row=>row.type==='financial').data.basis).toBe('단독 분기');
+});
+
+it('비교 지표 없이 저평가라고 단정한 기대 요인은 제외하고 요약도 교정한다',async()=>{
+ model({...draft,summary:'현재 주가가 저평가되어 검토할 만해요.',positives:[{text:'PER가 낮아 밸류에이션 부담이 낮아요.',sources:[3]}]});
+ const ctx=context();ctx.quote.price=100005;
+ const result=await assessInvestment(stock,ctx);
+ expect(result.positives).toEqual([]);expect(result.stance).toBe('관망');expect(result.summary).not.toContain('저평가');
 });
 it('잘못된 근거 번호만 있는 위험 설명은 거절한다',async()=>{
  model({...draft,risks:[{text:'확인되지 않은 위험이에요.',sources:[999]}]});
@@ -35,4 +57,12 @@ it('제공처 오류의 비밀 상세 내용을 반환하지 않는다',async()=
  vi.stubEnv('GEMINI_API_KEY','test-secret');vi.stubGlobal('fetch',vi.fn(async()=>new Response('test-secret',{status:429})));
  const ctx=context();ctx.quote.price=100002;
  await expect(assessInvestment(stock,ctx)).rejects.toMatchObject({status:429,message:expect.not.stringContaining('test-secret')});
+});
+
+it('구체적인 확인 항목에 실제 근거를 연결하고 근거 없는 항목은 제외한다',async()=>{
+ const check={title:'다음 실적 확인',check:'다음 분기 보고서에서 매출과 영업이익을 확인하세요.',positiveSignal:'같은 기준의 실적이 개선되면 기대를 유지할 근거가 돼요.',warningSignal:'영업이익이 감소하면 성장 가정을 재검토해야 해요.',sources:[2]};
+ model({...draft,checklist:[check,{...check,sources:[999]},{...check,check:''}]});
+ const ctx=context();ctx.quote.price=100009;
+ const result=await assessInvestment(stock,ctx);
+ expect(result.checklist).toEqual([check]);
 });

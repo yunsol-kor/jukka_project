@@ -71,6 +71,9 @@
 .news-candidates-more { display:flex; align-items:center; justify-content:center; gap:7px; min-height:44px; width:100%; border:1px solid #dce6dd; border-radius:8px; color:#5c7f67; font-size:13px; margin-top:15px; }
 .news-candidate-empty { font-size:14px; color:#718578; line-height:1.8; padding:12px 0; }
 .market-original-news { background:white; border:1px solid #e0e8e1; border-radius:13px; overflow:hidden; }
+.market-original-news > header {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px;}
+.market-original-news > header h2 {margin:0;}
+.market-original-news > header>span {font-size:13px;color:#6b7d70;}
 .market-original-news > summary,.stock-news-originals > summary { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:18px 20px; cursor:pointer; list-style:none; font-size:15px; font-weight:600; color:#42614c; }
 .market-original-news > summary small,.stock-news-originals > summary small { font-size:12px; color:#8c9f91; font-weight:400; margin-left:8px; }
 .market-original-news > div { padding:0 20px 20px; }

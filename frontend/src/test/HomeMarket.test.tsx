@@ -11,7 +11,7 @@ it('홈은 전체 시장 순위를 표시하고 검색 상세, 용어, 로그인
  await user.click(await within(await screen.findByRole('table')).findByRole('button',{name:/빛과전자/}));
  expect(screen.getByRole('heading',{name:'빛과전자'})).toBeVisible();
  await user.click(screen.getByRole('button',{name:'ROE 용어 설명'}));
- expect(screen.getByRole('dialog',{name:'ROE 쉽게 이해하기'})).toBeVisible();
+ expect(screen.getByRole('dialog',{name:'ROE 용어 설명'})).toBeVisible();
  await user.keyboard('{Escape}');
  await user.click(screen.getByRole('button',{name:'로그인'}));
  expect(screen.getByRole('dialog',{name:'주까에 로그인'})).toBeVisible();
