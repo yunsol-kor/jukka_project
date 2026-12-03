@@ -10,7 +10,7 @@ import { AccountMenu, useIdentity } from './account';
 import { NewsInsights } from './components/NewsInsights';
 import { QuoteSourceLink } from './components/QuoteSourceLink';
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowDownRight, ArrowUpRight, Bookmark, Compass, Newspaper, Check, Plus } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Bookmark, Compass, Newspaper, Check, Plus, Clock, Star } from 'lucide-react';
 import { stocks, glossary, formatPrice, type Term } from './data';
 import { companyBriefs, relatedCompanies } from './companyBriefs';
 import { Search, type ListedStock } from './components/Search';
@@ -77,7 +77,8 @@ function Workspace({account,storageKey}:{account?:RemoteAccount;storageKey:strin
    try{return JSON.parse(localStorage.getItem('jukka-issue:'+code)||'null') as Company|null;}catch{return null;}
  }).filter((s):s is Company=>Boolean(s));
  const isSaved = saved.includes(stock.code);
- const toggleSave = () => account ? account.toggle(stock.code) : setSaved(c => c.includes(stock.code) ? c.filter(v => v !== stock.code) : [...c, stock.code]);
+ const toggleSavedCode = (code:string) => account ? account.toggle(code) : setSaved(c => c.includes(code) ? c.filter(v => v !== code) : [...c, code]);
+ const toggleSave = () => toggleSavedCode(stock.code);
  return <div className={'simple-app redesigned-app'+(view==='home'?' home-view':'')}>
   <a className="skip-link" href="#main">본문으로 건너뛰기</a>
   <header className="simple-header"><div className="simple-header-inner"><button className="simple-brand" onClick={()=>navigate('home')} aria-label="주까 홈"><img className="brand-symbol" src="/brand/symbol.svg" width="48" height="48" alt=""/><span className="brand-name">주까<span className="brand-wordmark-dot" aria-hidden="true">.</span></span></button><span className="brand-tagline">주식의 속을 들여다보다</span><Search recent={recent} onSelect={select} onListedSelect={item=>select(company(item))}/><AccountMenu/></div></header>
@@ -94,6 +95,16 @@ function Workspace({account,storageKey}:{account?:RemoteAccount;storageKey:strin
    <main id="main" className={view==='explore'?'simple-main company-page':'simple-main'}>{account?.controls}
    {view==='home'?<MarketBrowser mode="ranking" onSelect={select} onNews={()=>navigate('market')}/>:view==='market'?<MarketNews onSelect={select}/>:view==='watchlist'?<>
     <div className="page-heading"><div><span className="page-context">나의 투자</span><h1>관심종목</h1><p>눈여겨보는 기업을 한곳에 모아보세요.</p></div></div>{savedCompanies.length?<div className="simple-saved-list">{savedCompanies.map(item=><button key={item.code} aria-label={item.name+' 상세 보기'} onClick={()=>select(item)}><CompanyLogo code={item.code} mic={item.mic}/><span>{item.name}<small>{item.code}</small></span></button>)}</div>:<p>관심종목을 추가해보세요.</p>}
+    <section className="recent-stocks" aria-labelledby="recent-stocks-heading">
+     <div className="recent-stocks-heading"><h2 id="recent-stocks-heading"><Clock size={18} aria-hidden="true"/>최근 본 종목</h2><p>최근 살펴본 5개 종목이에요. 별표를 눌러 관심종목에 담아보세요.</p></div>
+     {recent.length?<ul className="recent-stocks-list">{recent.slice(0,5).map(item=>{
+      const selected=saved.includes(item.code);
+      return <li key={item.code}>
+       <button className="recent-stock-open" aria-label={item.name+' 다시 보기'} onClick={()=>select(company(item))}><CompanyLogo code={item.code} mic={item.mic}/><span><strong>{item.name}</strong><small>{item.code} · {item.market}</small></span></button>
+       <button className="recent-stock-save" aria-label={item.name+(selected?' 관심종목에서 삭제':' 관심종목에 추가')} aria-pressed={selected} disabled={account?.busy} onClick={()=>toggleSavedCode(item.code)}><Star size={20} fill={selected?'currentColor':'none'} aria-hidden="true"/></button>
+      </li>;
+     })}</ul>:<p className="recent-stocks-empty">아직 살펴본 종목이 없어요. 종목을 검색해 상세 화면을 열어보세요.</p>}
+    </section>
    </>:<>
     <section className="simple-company" aria-label="기업 핵심 정보">
      <div className="company-summary"><div className="simple-company-top"><div className="company-identity"><CompanyLogo code={stock.code} mic={stock.mic} size="large"/><div><h1>{stock.name}</h1><p>{stock.code} · {metadata?.market||stock.sector}</p></div></div><button className="primary-button" disabled={account?.busy} aria-label={isSaved?'관심 종목에서 삭제':'관심 종목에 추가'} onClick={toggleSave}>{isSaved?<Check size={16}/>:<Plus size={16}/>} {isSaved?'저장됨':'관심종목'}</button></div></div>
