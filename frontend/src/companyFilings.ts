@@ -2,6 +2,13 @@ import { useEffect, useState } from 'react';
 
 export type Filing = {
   year: number;
+  stockCode?:string;
+  businessYear?:number;
+  reportCode?:string;
+  reportName?:string;
+  receipt?:string;
+  periodStart?:string;
+  basis?:'annual'|'single-quarter'|'cumulative';
   quarter?: 1 | 2 | 3 | 4;
   revenue: number;
   profit: number;
@@ -13,34 +20,6 @@ export type Filing = {
   document?: string;
 };
 
-const verifiedQuarter: Record<string, Filing> = {
-  '005930': {
-    year: 2026, quarter: 3, revenue: 195.253209, profit: 107.440482,
-    url: 'https://images.samsung.com/kdp/ir/financial-info/2026/2026_con_quarter03_all.pdf',
-    date: '2026-11-13', dateLabel: '검토보고서일', document: '연결재무제표',
-  },
-  '000660': {
-    year: 2026, quarter: 3, revenue: 104.6155, profit: 83.3338,
-    url: 'https://news.skhynix.com/en/q3-2026-business-results/',
-    date: '2026-10-28', document: '실적 발표 자료',
-  },
-  '035420': {
-    year: 2026, quarter: 3, revenue: 3.4724, profit: .4513,
-    url: 'https://www.navercorp.com/media/pressReleasesDetail?seq=10034879',
-    date: '2026-11-12', document: '실적 발표 자료',
-  },
-  '005380': {
-    year: 2026, quarter: 3, revenue: 45.1102, profit: 2.6772,
-    url: 'https://www.hyundaimotorgroup.co.kr/ko/news/hyundai-motor-company-2026-q3-earnings',
-    date: '2026-10-29', document: '실적 발표 자료',
-  },
-  '373220': {
-    year: 2026, quarter: 3, revenue: 9.6434, profit: .756,
-    url: 'https://www.lg.co.kr/media/release/30741',
-    date: '2026-11-03', document: '실적 발표 자료',
-  },
-};
-
 export function filingPeriod(filing: Filing) {
   return filing.year + '년' + (filing.quarter ? ' ' + filing.quarter + '분기' : '');
 }
@@ -49,6 +28,8 @@ export function filingDocument(filing: Filing) {
   return filing.document ?? (filing.quarter === 2 ? '반기보고서' : filing.quarter ? '분기보고서' : '사업보고서');
 }
 
+export function filingTitle(filing:Filing){const year=filing.businessYear??filing.year;if(filing.source==='naver')return filingPeriod(filing)+' 재무 실적';if(filing.source==='issuer')return filingPeriod(filing)+' '+filingDocument(filing);if(filing.reportCode==='11011'||!filing.quarter||filing.quarter===4)return year+'년 사업보고서';if(filing.reportCode==='11012'||filing.quarter===2)return year+'년 반기보고서';return year+'년 '+filing.quarter+'분기 보고서';}
+
 export function filingSource(filing: Filing, issuer: string) {
   return filing.source === 'naver' ? '네이버 증권' : filing.source === 'issuer' ? issuer + ' 공식 자료' : 'OpenDART';
 }
@@ -56,10 +37,7 @@ export function filingSource(filing: Filing, issuer: string) {
 export function selectCompanyFilings(code: string, dart: Filing[]): Filing[] {
   const byPeriod = new Map<string, Filing>();
   const key = (report:Filing) => report.year + ':' + (report.quarter ?? 'annual');
-  const verified = verifiedQuarter[code];
-  for (const report of dart) byPeriod.set(key(report), { ...report, source: report.source ?? 'dart' });
-  // Official issuer data is more precise than the rounded portal display.
-  if (verified && byPeriod.get(key(verified))?.source !== 'dart') byPeriod.set(key(verified), { ...verified, source:'issuer' });
+  for(const report of dart){if(report.stockCode&&report.stockCode!==code)continue;if(!Number.isInteger(report.year)||!Number.isFinite(report.revenue)||!Number.isFinite(report.profit))continue;let url:URL;try{url=new URL(report.url);if(!['https:','http:'].includes(url.protocol))continue;}catch{continue;}const source=report.source??(url.hostname==='dart.fss.or.kr'?'dart':url.hostname.endsWith('naver.com')?'naver':'issuer');if(source==='dart'){const receipt=url.searchParams.get('rcpNo');if(url.origin!=='https://dart.fss.or.kr'||url.pathname!=='/dsaf001/main.do'||!/^\d{14}$/.test(receipt||'')||report.receipt&&report.receipt!==receipt)continue;}byPeriod.set(key(report),{...report,source});}
   return [...byPeriod.values()].sort((a,b)=>a.year-b.year || (a.quarter??4)-(b.quarter??4) || Number(!a.quarter)-Number(!b.quarter));
 }
 

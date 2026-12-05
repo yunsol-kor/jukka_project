@@ -23,7 +23,7 @@ export function session(req) {
   return null;
 }
 export function supabaseAuthConfigured() {
-  return Boolean(process.env.VITE_SUPABASE_URL?.trim() && process.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim());
+  return Boolean(process.env.VITE_SUPABASE_URL?.trim() && (process.env.VITE_SUPABASE_PUBLISHABLE_KEY||process.env.VITE_SUPABASE_ANON_KEY)?.trim());
 }
 export async function authenticatedUser(req) {
   if (!supabaseAuthConfigured()) return session(req);
@@ -32,7 +32,7 @@ export async function authenticatedUser(req) {
 
   const url = process.env.VITE_SUPABASE_URL.trim().replace(/\/+$/, '');
   const response = await fetch(`${url}/auth/v1/user`, {
-    headers: { authorization, apikey: process.env.VITE_SUPABASE_PUBLISHABLE_KEY.trim() },
+    headers: { authorization, apikey: (process.env.VITE_SUPABASE_PUBLISHABLE_KEY||process.env.VITE_SUPABASE_ANON_KEY).trim() },
     signal: AbortSignal.timeout(5000),
   });
   if ([400, 401, 403].includes(response.status)) return null;

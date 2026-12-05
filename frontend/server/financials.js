@@ -1,42 +1,17 @@
-import { companies } from './research.js';
-
-const reportCodes = { 1:'11013', 2:'11012', 3:'11014', 4:'11011' };
-
-async function getFiling(corporation, year, quarter) {
-  const query = new URLSearchParams({
-    crtfc_key:process.env.DART_API_KEY, corp_code:corporation, bsns_year:String(year), reprt_code:reportCodes[quarter]
-  });
-  const response = await fetch('https://opendart.fss.or.kr/api/fnlttSinglAcnt.json?' + query, { signal: AbortSignal.timeout(6500) });
-  const data = await response.json();
-  if (!response.ok || !['000','013'].includes(data.status)) throw new Error('OpenDART data unavailable');
-  const accounts = (data.list || []).filter(row => row.fs_div==='CFS' && ['IS','CIS'].includes(row.sj_div) && row.currency==='KRW');
-
-  function account(pattern) {
-    const row = accounts.find(item => pattern.test(String(item.account_nm ?? '').replace(/\s+/g, '')));
-    const amount = row?.thstrm_amount?.replaceAll(',', '');
-    return amount && Number.isFinite(Number(amount)) ? { amount:Number(amount)/1e12, receipt:row.rcept_no } : null;
-  }
-  const sales = account(/^매출액$|^수익\(매출액\)$|^영업수익$/);
-  const profit = account(/^영업이익/);
-  if (!sales || !profit || !/^\d{14}$/.test(sales.receipt)) return null;
-  return {
-    year, ...(quarter < 4 ? { quarter } : {}),
-    receipt:sales.receipt, revenue:sales.amount, profit:profit.amount,
-    url:'https://dart.fss.or.kr/dsaf001/main.do?rcpNo=' + sales.receipt,
-  };
+import {dartCorporation,dartReportIndex} from './dartMetadata.js';
+const reportCodes={1:'11013',2:'11012',3:'11014',4:'11011'};
+const date=value=>{const match=String(value||'').match(/([0-9]{4})[.-]([0-9]{2})[.-]([0-9]{2})/);return match?match[1]+'-'+match[2]+'-'+match[3]:null;};
+export function parseDartFinancial(data,{code,corporation,year,quarter,reports}){
+ if(!['000','013'].includes(data?.status))throw Error('OpenDART data unavailable');
+ const accounts=(data.list||[]).filter(row=>row.corp_code===corporation&&String(row.bsns_year)===String(year)&&row.reprt_code===reportCodes[quarter]&&row.fs_div==='CFS'&&['IS','CIS'].includes(row.sj_div)&&row.currency==='KRW'&&(!row.stock_code||row.stock_code===code));
+ const sales=accounts.find(row=>/^(매출액|수익[(]매출액[)]|영업수익)$/.test(String(row.account_nm||'').replace(/ /g,''))),profit=accounts.find(row=>/^영업이익/.test(String(row.account_nm||'').replace(/ /g,'')));
+ if(!sales||!profit||!/^[0-9]{14}$/.test(sales.rcept_no)||sales.rcept_no!==profit.rcept_no)return null;
+ const metadata=reports.get(sales.rcept_no),expected=quarter===4?'사업보고서':quarter===2?'반기보고서':'분기보고서',match=metadata?.report_nm?.match(/(사업보고서|반기보고서|분기보고서)\s*\(([0-9]{4})[.]([0-9]{2})\)/);
+ if(!metadata||metadata.corp_code!==corporation||!match||match[1]!==expected)return null;
+ const termDates=[...String(sales.thstrm_dt||'').matchAll(/([0-9]{4})[.-]([0-9]{2})[.-]([0-9]{2})/g)].map(m=>m[1]+'-'+m[2]+'-'+m[3]);const periodEnd=termDates.at(-1);if(!periodEnd||periodEnd.slice(0,7)!==match[2]+'-'+match[3]||sales.thstrm_dt!==profit.thstrm_dt)return null;
+ const amount=row=>{const raw=String(row.thstrm_amount||'').replaceAll(',','').trim();return /^-?[0-9]+(?:[.][0-9]+)?$/.test(raw)?Number(raw)/1e12:null;},revenue=amount(sales),operatingProfit=amount(profit);if(revenue===null||operatingProfit===null)return null;
+ const start=termDates[0],months=(Number(periodEnd.slice(0,4))-Number(start.slice(0,4)))*12+Number(periodEnd.slice(5,7))-Number(start.slice(5,7))+1;
+ return {stockCode:code,corporationCode:corporation,year,businessYear:year,...(quarter<4?{quarter}:{}),reportCode:reportCodes[quarter],reportName:metadata.report_nm,receipt:sales.rcept_no,periodStart:start,periodEnd,basis:quarter===4?'annual':months<=3?'single-quarter':'cumulative',source:'dart',document:expected,date:date(String(metadata.rcept_dt).replace(/^([0-9]{4})([0-9]{2})([0-9]{2})$/,'$1-$2-$3')),dateLabel:'공시 접수일',revenue,profit:operatingProfit,url:'https://dart.fss.or.kr/dsaf001/main.do?rcpNo='+sales.rcept_no};
 }
-
-export async function financials(code) {
-  const koreaNow = new Date(Date.now() + 9 * 60 * 60 * 1000);
-  const year = koreaNow.getUTCFullYear();
-  const latestQuarter = Math.floor(koreaNow.getUTCMonth() / 3);
-  const periods = [[year-2, 4], [year-1, 4]];
-  for (let offset = 0; offset < 3; offset++) {
-    const index = latestQuarter - offset;
-    periods.push(index > 0 ? [year, index] : [year-1, index+3]);
-  }
-  const results = await Promise.allSettled(periods.map(([periodYear, quarter]) => getFiling(companies[code][1], periodYear, quarter)));
-  if (results.every(result => result.status === 'rejected')) throw new Error('OpenDART data unavailable');
-  return results.flatMap(result => result.status === 'fulfilled' && result.value ? [result.value] : [])
-    .sort((a,b) => a.year-b.year || (a.quarter ?? 4)-(b.quarter ?? 4));
-}
+async function getFiling(context){const url=new URL('https://opendart.fss.or.kr/api/fnlttSinglAcnt.json');url.search=new URLSearchParams({crtfc_key:process.env.DART_API_KEY,corp_code:context.corporation,bsns_year:String(context.year),reprt_code:reportCodes[context.quarter]});const response=await fetch(url,{signal:AbortSignal.timeout(6500)});if(!response.ok)throw Error('OpenDART unavailable');return parseDartFinancial(await response.json(),context);}
+export async function financials(code){const now=new Date(Date.now()+9*3600000),year=now.getUTCFullYear(),latestQuarter=Math.floor(now.getUTCMonth()/3),corporation=await dartCorporation(code),reports=await dartReportIndex(corporation,year-2),periods=[[year-2,4],[year-1,4]];for(let offset=0;offset<3;offset++){const index=latestQuarter-offset;periods.push(index>0?[year,index]:[year-1,index+3]);}const results=await Promise.allSettled(periods.map(([year,quarter])=>getFiling({code,corporation,year,quarter,reports})));if(results.every(r=>r.status==='rejected'))throw Error('OpenDART unavailable');return results.flatMap(r=>r.status==='fulfilled'&&r.value?[r.value]:[]).sort((a,b)=>a.year-b.year||(a.quarter??4)-(b.quarter??4));}

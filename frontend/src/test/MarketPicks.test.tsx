@@ -13,12 +13,12 @@ it('홈에서 AI 후보와 불확실성 안내, 조건·위험·근거를 보여
  await user.click(screen.getByText('근거·상세 보기'));expect(screen.getByRole('link',{name:'근거 기사 1'})).toHaveAttribute('href','https://example.com/news');
  expect(fetcher.mock.calls[0][0]).toContain('marketDigest&days=7');
 });
-it('중복·없는 종목·경고 종목·가격 없는 종목·잘못된 근거·미래 자료를 추천하지 않는다',async()=>{
+it('중복·없는 종목·가격 없는 종목·잘못된 근거·미래 자료를 제외하고 주의 종목을 구분한다',async()=>{
  const data=payload();data.analysis.companies.push(candidate,{...candidate,code:'999999'},{...candidate,code:'000660',stance:'주의'},{...candidate,code:'035420'},{...candidate,code:'005380',sources:[999]},{...candidate,code:'051910',sources:[2]});
  data.rows.push({title:'미래 기사',url:'https://example.com/future',date:'2099-01-01'});
  data.priceContext.push(...['000660','005380','051910'].map(code=>({code,lastClose:100,asOf:new Date().toISOString()})));
  vi.spyOn(globalThis,'fetch').mockResolvedValue(Response.json(data));render(<MarketPicks onSelect={vi.fn()}/>);
- await screen.findByRole('button',{name:'삼성전자 투자 검토'});expect(document.querySelectorAll('.market-pick-card')).toHaveLength(1);
+ await screen.findByRole('button',{name:'삼성전자 투자 검토'});expect(document.querySelectorAll('.market-pick-card')).toHaveLength(2);expect(document.querySelectorAll('.market-pick-card')[1]).toHaveTextContent('주의 필요');
 });
 it('빈 응답을 예시 추천으로 채우지 않고 실패 시 재시도한다',async()=>{
  const fetcher=vi.spyOn(globalThis,'fetch').mockResolvedValueOnce(Response.json({error:'연결 실패'},{status:502})).mockResolvedValueOnce(Response.json({rows:[]}));const user=userEvent.setup();render(<MarketPicks onSelect={vi.fn()}/>);

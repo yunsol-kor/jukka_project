@@ -1,3 +1,4 @@
+import {useAccountWatchlist} from './useAccountWatchlist';
 import {CompanySectionNav} from './components/CompanySectionNav';
 import {MarketPicks} from './components/MarketPicks';
 import {CompanyIntelligence} from './components/CompanyIntelligence';
@@ -34,8 +35,9 @@ function Change({ value }: { value: number }) {
 export type RemoteAccount = { saved: string[]; busy: boolean; toggle: (code: string) => void; controls: ReactNode };
 export default function App({ account }: { account?: RemoteAccount }) {
  const identity=useIdentity();
- const storageKey=identity.user?'jukka-watchlist:'+identity.user.email:'jukka-watchlist';
- return <Workspace key={storageKey} storageKey={storageKey} account={account}/>;
+ const remote=useAccountWatchlist(identity.client,identity.user?.id,identity.accessToken);
+ const storageKey=identity.user?'jukka-watchlist:'+(identity.user.id||identity.user.email):'jukka-watchlist';
+ return <Workspace key={storageKey} storageKey={storageKey} account={account||remote}/>;
 }
 function Workspace({account,storageKey}:{account?:RemoteAccount;storageKey:string}) {
  const [stock, setStock] = useState<Company>(()=>{const row=byCode.get(new URLSearchParams(location.search).get('stock')||'');return row?company(row):stocks[0]}), [view, setView] = useState<View>(new URLSearchParams(location.search).get('view')==='picks'?'picks':new URLSearchParams(location.search).has('stock')?'explore':'home');
@@ -92,7 +94,7 @@ function Workspace({account,storageKey}:{account?:RemoteAccount;storageKey:strin
        <nav className="workspace-nav" aria-label="주 메뉴">
          <button aria-current={view==='home'?'page':undefined} onClick={()=>navigate('home')}><Compass size={17}/>국내시장</button>
          <button aria-current={view==='picks'?'page':undefined} onClick={()=>navigate('picks')}><Sparkles size={17}/>AI 종목 추천</button>
-         <button aria-current={view==='market'?'page':undefined} onClick={()=>navigate('market')}><Newspaper size={17}/>시장 뉴스·AI 분석</button>
+         <button aria-current={view==='market'?'page':undefined} onClick={()=>navigate('market')}><Newspaper size={17}/>시장 뉴스 / AI 분석</button>
          <button aria-label="관심 종목 보기" aria-current={view==='watchlist'?'page':undefined} onClick={()=>navigate('watchlist')}><Bookmark size={17}/>관심종목<span>{saved.length}</span></button>
        </nav>
 

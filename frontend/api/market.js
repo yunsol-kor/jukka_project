@@ -94,7 +94,7 @@ export default async function handler(req,res) {
   if(topic==='financials' && req.method==='GET') {
     if(typeof code!=='string'||!directory.some(row=>row.code===code))return res.status(400).json({error:'상장종목 코드를 확인해 주세요.'});
     try {
-      if(companies[code] && process.env.DART_API_KEY) {
+      if(process.env.DART_API_KEY) {
         try {const rows=await financials(code);if(rows.length)return res.json({rows});} catch { /* Try public financial data below. */ }
       }
       return res.json({rows:await naverFinancials(code)});

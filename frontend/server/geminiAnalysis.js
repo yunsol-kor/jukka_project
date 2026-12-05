@@ -1,3 +1,4 @@
+import {recommendationPrompt} from '../shared/recommendationPolicy.js';
 import directory from '../src/domestic.json' with {type:'json'};
 
 const systemPrompt = `기사 제목과 제공된 발췌를 근거로 한국어 금융 뉴스 분석을 작성한다.
@@ -20,7 +21,7 @@ summary는 한국어 2문장 180자 이내. facts 최대 3개, scenarios 최대 
 각 항목은 한국어 한 문장 90자 이내. events 최대 2개, companies 최대 6개. reason은 한국어 80자 이내.
 주가자료가 제공된 종목을 우선 비교한다. 서로 다른 종목의 근거가 충분하면 3~6개 후보를 비교하되, 근거가 부족하면 개수를 맞추려고 후보를 생성하지 않는다.
 분석의 중심은 기사 요약이 아니라 종목별 향후 조건부 시나리오다.
-stance는 '관심 후보', '관망', '주의' 중 하나. 기사와 주가자료가 부족하면 반드시 관망.
+stance는 '관심 후보', '관망', '주의 필요' 중 하나. 기사와 주가자료가 부족하면 반드시 관망.
 catalyst는 기대 요인, risk는 위험, condition은 개선 시나리오의 필요 조건, invalidation은 그 시나리오가 깨지는 조건, horizon은 관찰 기간(예: 향후 2~4주)을 한국어로 써라.
 복수 기사의 날짜와 상반된 근거를 함께 비교하라. priceContext의 volume은 최근 거래일 거래량(주), averageVolume20은 그 직전 20거래일 평균 거래량, volumeRatio20은 평균 대비 배수다. 실제 값이 있을 때 주가 방향과 함께 해석한다. 값이 없으면 거래량 판단을 보류한다. 거래량 증가만으로 호재·매수세·자금 유입·시세조종을 단정하지 않는다.
 5거래일과 20거래일 등락률을 보조자료로 사용하되 상승률 자체를 향후 상승 근거로 삼지 마라.
@@ -42,7 +43,7 @@ export async function geminiAnalysis(rows, retry=0, draft, priceContext=[], dead
     method:'POST',signal:AbortSignal.timeout(Math.max(1,Math.min(30000,deadline-Date.now()))),
     headers:{'Content-Type':'application/json','x-goog-api-key':key},
     body:JSON.stringify({
-      systemInstruction:{parts:[{text:retry?'Translate every natural-language string value in the provided JSON into Korean (한국어). Preserve JSON keys, stock codes and source numbers exactly. Keep all explanations concise. Return only the translated JSON object. Every summary, fact, condition, risk and company reason MUST contain Korean Hangul.':systemPrompt}]},
+      systemInstruction:{parts:[{text:retry?'Translate every natural-language string value in the provided JSON into Korean (한국어). Preserve JSON keys, stock codes and source numbers exactly. Keep all explanations concise. Return only the translated JSON object. Every summary, fact, condition, risk and company reason MUST contain Korean Hangul.':systemPrompt+'\n'+recommendationPrompt}]},
       contents:[{role:'user',parts:[{text:retry?JSON.stringify(draft):JSON.stringify({
         language:'한국어만 사용. 모든 설명은 짧은 한국어 문장으로 작성하세요.',
         articles:rows.map((row,i)=>({number:i+1,type:row.type||'news',stockCode:row.stockCode,title:row.title,description:row.description||row.excerpt,date:row.date,publisher:row.publisher||row.source})),
@@ -55,13 +56,13 @@ export async function geminiAnalysis(rows, retry=0, draft, priceContext=[], dead
           ...Object.fromEntries(['facts','scenarios','risks','schedule'].map(key=>[key,{type:'array',items:{type:'string',description:'짧은 한국어 문장'}}])),
           events:{type:'array',items:{type:'object',properties:{event:{type:'string'},industry:{type:'string'},positive:{type:'string'},risk:{type:'string'},sources:{type:'array',items:{type:'integer'}}},required:['event','industry','positive','risk','sources']}},
           companies:{type:'array',items:{type:'object',properties:{code:{type:'string'},reason:{type:'string',description:'한국어 연결 이유'},
-            stance:{type:'string',enum:['관심 후보','관망','주의']},
-            catalyst:{type:'string',description:'한국어 기대 요인'},
+            stance:{type:'string',enum:['관심 후보','관망','주의 필요']},
+            classificationReason:{type:'string',description:'분류를 선택한 핵심 이유'},positiveSources:{type:'array',items:{type:'integer'}},riskSources:{type:'array',items:{type:'integer'}},catalyst:{type:'string',description:'한국어 기대 요인'},
             risk:{type:'string',description:'한국어 위험 요인'},
             condition:{type:'string',description:'개선에 필요한 한국어 조건'},
             invalidation:{type:'string',description:'시나리오가 깨지는 한국어 조건'},
             horizon:{type:'string',description:'한국어 관찰 기간'},
-            sources:{type:'array',items:{type:'integer'}}},required:['code','reason','stance','catalyst','risk','condition','invalidation','horizon','sources']}}
+            sources:{type:'array',items:{type:'integer'}}},required:['code','reason','stance','classificationReason','positiveSources','riskSources','catalyst','risk','condition','invalidation','horizon','sources']}}
         },required:['summary','facts','scenarios','risks','schedule','events','companies']
       },responseMimeType:'application/json',temperature:0.2,maxOutputTokens:5000}
     })

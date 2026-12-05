@@ -38,7 +38,7 @@ export function MarketNews({onSelect}:{onSelect:(c:Company)=>void}){
  const publishers=[...new Set((data?.rows||[]).map(row=>row.publisher).filter((value):value is string=>Boolean(value)))];
  const visibleArticles=(data?.rows||[]).filter(row=>(publisher==='전체'||row.publisher===publisher)&&(category==='전체'||row.category===category));
  return <section className="market-news-page">
- <div className="page-heading"><div><h1><span className="page-title-icon"><Newspaper size={21} aria-hidden="true"/></span>시장 뉴스·AI 분석</h1><p>시장 뉴스와 관련 기업 분석</p></div><button className="primary-button" disabled={busy} onClick={analyze}><Sparkles size={16} aria-hidden="true"/>{busy?'뉴스 읽는 중…':error?'뉴스 분석 다시 시도':analysis?'분석 새로고침':'AI 분석하기'}</button></div>
+ <div className="page-heading"><div><h1><span className="page-title-icon"><Newspaper size={21} aria-hidden="true"/></span>시장 뉴스 / AI 분석</h1><p>시장 뉴스와 관련 기업 분석</p></div><button className="primary-button" disabled={busy} onClick={analyze}><Sparkles size={16} aria-hidden="true"/>{busy?'뉴스 읽는 중…':error?'뉴스 분석 다시 시도':analysis?'분석 새로고침':'AI 분석하기'}</button></div>
  <div className="analysis-period" aria-label="분석 기간">{[7,14,30].map(value=><button key={value} disabled={busy} aria-pressed={days===value} onClick={()=>{setDays(value);setResult(undefined);setError('')}}>최근 {value}일</button>)}</div>
  {error&&<p className="feedback error" role="alert">{error}</p>}
  {busy&&<p className="feedback" role="status">뉴스와 주가 자료를 모아 기대 요인·위험을 분석하고 있어요.</p>}

@@ -1,15 +1,15 @@
 ﻿import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { relatedCompanies } from '../companyBriefs';
 
 describe('핵심만 보는 기업 화면', () => {
  it('처음에는 사업 설명과 출처가 있는 재무 자료를 보여준다', async () => {
-  const user=userEvent.setup(); render(<App/>);
+  const user=userEvent.setup(); vi.spyOn(globalThis,'fetch').mockImplementation(async input=>Response.json(String(input).includes('topic=financials')?{rows:[{stockCode:'005930',year:2025,businessYear:2025,reportCode:'11011',reportName:'사업보고서 (2025.12)',receipt:'20260316000001',source:'dart',revenue:300,profit:40,periodStart:'2025-01-01',periodEnd:'2025-12-31',date:'2026-03-16',url:'https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260316000001'}]}:{rows:[]})); render(<App/>);
   expect(screen.getByRole('heading',{name:'삼성전자'})).toBeInTheDocument();
   expect(screen.getByText('스마트폰과 가전, 데이터를 저장하는 메모리 반도체를 만드는 회사예요.')).toBeInTheDocument();
-  expect(screen.getByText(/2026년 3분기 · 연결 실적 · 삼성전자 공식 자료/)).toBeInTheDocument();
+  expect(await screen.findByText(/2025-12-31 마감.*OpenDART/)).toBeInTheDocument();
   expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button',{name:'PER 용어 설명'}));
   expect(screen.getByRole('dialog',{name:'PER 용어 설명'})).toBeInTheDocument();

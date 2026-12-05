@@ -1,3 +1,4 @@
+import {applyRecommendationPolicy} from '../shared/recommendationPolicy.js';
 import {mentionsCompany} from './candidateDiscovery.js';
 import {geminiAnalysis} from './geminiAnalysis.js';
 import {redis,shared} from './services.js';
@@ -11,7 +12,7 @@ export async function newsAnalysis(req,res){
  const code=req.query.code;
  const days=[7,14,30].includes(Number(req.query.days))?Number(req.query.days):14;
  const includeCommunity=req.query.sources==='all'&&!code;
- const scope='signals-period-v11:'+days+':'+(code||'market')+':'+(includeCommunity?'all':'news');
+ const scope='signals-period-v12:'+days+':'+(code||'market')+':'+(includeCommunity?'all':'news');
  const stored=shared()?await redis('GET','jukka:digest:'+scope).catch(()=>null):null;
  let last=cache.get(scope);
  if(stored){try{last=JSON.parse(stored);}catch{/* Ignore a damaged optional cache entry. */}}
@@ -46,12 +47,7 @@ export async function newsAnalysis(req,res){
  const seenCompanies=new Set();
  analysis.companies=analysis.companies.filter(row=>{if(seenCompanies.has(row.code))return false;const stock=directory.find(c=>c.code===row.code);row.sources=row.sources.filter(id=>mentionsCompany(stock,rows[id-1]));if(!row.sources.length)return false;seenCompanies.add(row.code);return true;});
  analysis.events=Array.isArray(analysis.events)?analysis.events.filter(row=>['event','industry','positive','risk'].every(key=>typeof row[key]==='string')&&validSources(row.sources)):[];
- for(const item of analysis.companies){
-   const quote=priceContext.find(row=>row.code===item.code);
-   const verifiedSources=item.sources.filter(index=>rows[index-1].type!=='community');
-   if(!quote||new Set(verifiedSources.map(index=>rows[index-1].url)).size<2)item.stance='관망';
-   item.evidenceKind=verifiedSources.length?(item.sources.some(index=>rows[index-1].type==='community')?'mixed':'news'):'community';
- }
+ analysis.companies=analysis.companies.map(item=>{const quote=priceContext.find(row=>row.code===item.code),verifiedSources=item.sources.filter(index=>rows[index-1].type!=='community');return {...applyRecommendationPolicy(item,rows,quote),evidenceKind:verifiedSources.length?(item.sources.some(index=>rows[index-1].type==='community')?'mixed':'news'):'community'};});
  const result={coverage,priceContext,provider:'gemini',model:analysis.model||process.env.GEMINI_MODEL||'gemini-3.5-flash-lite',analysis,rows,fingerprint,createdAt:new Date().toISOString(),asOf:new Date().toISOString()};
  cache.set(scope,result);if(shared())await redis('SET','jukka:digest:'+scope,JSON.stringify(result),'EX',86400).catch(()=>null);return result;
  })().finally(()=>pending.delete(scope)));
