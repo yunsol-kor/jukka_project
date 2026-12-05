@@ -1,0 +1,3 @@
+import {ArrowDownLeft,ArrowUpRight,Minus} from 'lucide-react';
+import {summarizeFlow,type FlowDay} from './investmentSummary';
+export function FlowSummary({days}:{days:FlowDay[]}){const summary=summarizeFlow(days),Icon=summary.tone==='buy'?ArrowUpRight:summary.tone==='sell'?ArrowDownLeft:Minus;return <section className={'flow-interpretation '+summary.tone} aria-label="수급 요약"><div className="flow-interpretation-top"><span><Icon size={15} aria-hidden="true"/>{summary.title}</span></div><p>{summary.text}</p>{summary.combined!==null&&<div className="flow-summary-total">합산 <strong>{summary.combined>0?'+':''}{summary.combined.toLocaleString('ko-KR')}주</strong></div>}</section>;}

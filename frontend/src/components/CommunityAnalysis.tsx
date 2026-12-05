@@ -11,7 +11,7 @@ const tones={
   '의견·전망':{label:'참고',className:'neutral',Icon:MessageCircle},
 } as const;
 
-export function CommunityAnalysis({code,disabled}:{code:string;disabled:boolean}) {
+export function CommunityAnalysis({code,disabled,trigger=0}:{code:string;disabled:boolean;trigger?:number}) {
   const [data,setData]=useState<Analysis>();
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   const request=useRef<AbortController|null>(null);
@@ -34,6 +34,7 @@ export function CommunityAnalysis({code,disabled}:{code:string;disabled:boolean}
       if(request.current===ctl)setBusy(false);
     }
   }
+  useEffect(()=>{if(trigger>0)void analyze();},[trigger]);
   const claims=data?.claims.slice(0,3)??[];
   return <section className="community-ai" aria-label="커뮤니티 AI 요약" aria-busy={busy}>
     <div className="community-ai-heading"><div><span className="community-ai-eyebrow"><Sparkles size={14}/>AI 분석</span><h3>커뮤니티 요약</h3><p>주요 주장과 관련 근거</p></div>

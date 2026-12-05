@@ -54,4 +54,4 @@ export async function redis(...command) {
   return value.result;
 }
 export const shared = () => Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
-export const canMail = () => Boolean(shared() && process.env.NAVER_CLIENT_ID && process.env.NAVER_CLIENT_SECRET && process.env.RESEND_API_KEY && process.env.REPORT_FROM && process.env.CRON_SECRET && process.env.OPENAI_API_KEY);
+export const canMail = () => Boolean(shared() && process.env.NAVER_CLIENT_ID && process.env.NAVER_CLIENT_SECRET && process.env.RESEND_API_KEY && process.env.REPORT_FROM && process.env.CRON_SECRET && process.env.OPENAI_API_KEY && process.env.APP_ORIGIN && (process.env.WEEKLY_UNSUBSCRIBE_SECRET || process.env.SESSION_SECRET)?.length >= 32);

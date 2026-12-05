@@ -6,7 +6,7 @@ const result={code:'005930',stance:'관망',summary:'가격과 실적을 더 확
 it('버튼으로 판단을 요청하고 이유·위험·추가 확인과 경고를 보여준다',async()=>{
  const fetcher=vi.spyOn(globalThis,'fetch').mockResolvedValue(Response.json(result));const user=userEvent.setup();render(<InvestmentAssessment code="005930"/>);
  expect(fetcher).not.toHaveBeenCalled();await user.click(screen.getByRole('button',{name:'투자 판단 보기'}));
- expect(await screen.findByText('관망')).toBeVisible();expect(screen.getByText(result.risks[0].text)).toBeVisible();expect(screen.getByText(/AI 판단은 틀릴 수/)).toBeVisible();
+ expect(await screen.findByText('관망')).toBeVisible();expect(screen.getByText(result.risks[0].text)).toBeVisible();expect(screen.getByText(/AI 해석입니다/)).toBeVisible();
  expect(screen.getAllByRole('link',{name:'근거 1: 실적 자료'})).toHaveLength(2);
  expect(fetcher).toHaveBeenCalledWith(expect.stringContaining('code=005930'),expect.objectContaining({method:'POST'}));
 });
@@ -52,10 +52,11 @@ it('기업 전환 시 요청을 취소하고 이전 결과를 표시하지 않�
  expect(fetcher.mock.calls[0][1]?.signal?.aborted).toBe(true);expect(screen.queryByText(result.summary)).toBeNull();
 });
 
-it('확인할 자료·기대 유지 조건·재검토 신호를 본문에 보여주고 기대와 위험도 두 개씩 표시한다',async()=>{
+it('확인할 자료는 상세에서 펼쳐 보고 기대와 위험을 두 개씩 표시한다',async()=>{
  const check={title:'분기 실적의 성장 지속',check:'다음 분기 보고서의 매출과 영업이익을 같은 기간 기준으로 비교하세요.',positiveSignal:'매출과 영업이익이 함께 개선되면 실적 기대를 유지할 근거가 돼요.',warningSignal:'매출은 늘어도 영업이익이 줄면 수익성 가정을 재검토하세요.',sources:[1]};
  vi.spyOn(globalThis,'fetch').mockResolvedValue(Response.json({...result,positives:[...result.positives,{text:'추가 사업 근거예요.',sources:[1]}],risks:[...result.risks,{text:'추가 위험 근거예요.',sources:[1]}],checklist:[check]}));
  render(<InvestmentAssessment code="005930"/>);await userEvent.click(screen.getByRole('button',{name:'투자 판단 보기'}));
+ await userEvent.click(await screen.findByText('판단 상세 펼치기'));
  const checklist=await screen.findByRole('region',{name:'매수 전 확인'});
  expect(within(checklist).getByText(check.check)).toBeVisible();expect(within(checklist).getByText(check.positiveSignal)).toBeVisible();expect(within(checklist).getByText(check.warningSignal)).toBeVisible();
  expect(screen.getByText('추가 사업 근거예요.')).toBeVisible();expect(screen.getByText('추가 위험 근거예요.')).toBeVisible();

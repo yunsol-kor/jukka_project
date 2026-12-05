@@ -34,8 +34,8 @@ export function naverStockBars(code) {
     url.search = new URLSearchParams({symbol: code, timeframe: 'day', count: '260', requestType: '0'}).toString();
     const xml = await (await request(url)).text();
     const rows = [...xml.matchAll(/<item\s+data="([^"]+)"/g)].map(match => {
-      const [date, open, high, low, close] = match[1].split('|');
-      return {date: date.slice(0,4)+'-'+date.slice(4,6)+'-'+date.slice(6,8), open: Number(open), high: Number(high), low: Number(low), close: Number(close)};
+      const [date, open, high, low, close, volume] = match[1].split('|');
+      return {date: date.slice(0,4)+'-'+date.slice(4,6)+'-'+date.slice(6,8), open: Number(open), high: Number(high), low: Number(low), close: Number(close), ...(volume!==undefined&&Number.isFinite(Number(volume))?{volume:Number(volume)}:{})};
     }).filter(row => /^\d{4}-\d{2}-\d{2}$/.test(row.date) && [row.open,row.high,row.low,row.close].every(n=>Number.isFinite(n)&&n>0) && row.high>=Math.max(row.open,row.close) && row.low<=Math.min(row.open,row.close));
     return rows.sort((a,b)=>a.date.localeCompare(b.date));
   }, 300000);

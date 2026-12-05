@@ -1,3 +1,7 @@
+import {CompanySectionNav} from './components/CompanySectionNav';
+import {MarketPicks} from './components/MarketPicks';
+import {CompanyIntelligence} from './components/CompanyIntelligence';
+import {formatUpdate} from './components/formatUpdate';
 import {MarketBrowser} from './components/MarketBrowser';
 import {directory,byCode,company,type Company} from './domestic';
 import { AnalysisSources } from './components/AnalysisSources';
@@ -7,10 +11,8 @@ import { priceSourceName, useMarketPrices, useCurrentQuote } from './marketPrice
 
 import { CompanyFilings } from './components/CompanyFilings';
 import { AccountMenu, useIdentity } from './account';
-import { NewsInsights } from './components/NewsInsights';
-import { QuoteSourceLink } from './components/QuoteSourceLink';
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowDownRight, ArrowUpRight, Bookmark, Compass, Newspaper, Check, Plus, Clock, Star } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Bookmark, Compass, Newspaper, Check, Plus, Clock, Star, Building2, Sparkles, ChevronDown } from 'lucide-react';
 import { stocks, glossary, formatPrice, type Term } from './data';
 import { companyBriefs, relatedCompanies } from './companyBriefs';
 import { Search, type ListedStock } from './components/Search';
@@ -18,10 +20,10 @@ import { Modal } from './components/Modal';
 import { FinancialOverview } from './components/FinancialOverview';
 import { PriceChart } from './components/PriceChart';
 import {CompanyLogo} from './components/CompanyLogo';
-import {InvestmentAssessment} from './components/InvestmentAssessment';
+import {UnifiedAnalysis} from './components/UnifiedAnalysis';
 import type { ReactNode } from 'react';
 
-type View = 'home' | 'explore' | 'watchlist' | 'market';
+type View = 'home' | 'explore' | 'watchlist' | 'market' | 'picks';
 type Dialog = { type: 'term'; term: Term } | { type: 'evidence'; report?:Filing } | { type: 'guide' } | null;
 function readSaved(key:string): string[] {
  try { const value = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string' && /^[0-9][0-9A-Z]{5}$/.test(v)) : []; } catch { return []; }
@@ -36,7 +38,7 @@ export default function App({ account }: { account?: RemoteAccount }) {
  return <Workspace key={storageKey} storageKey={storageKey} account={account}/>;
 }
 function Workspace({account,storageKey}:{account?:RemoteAccount;storageKey:string}) {
- const [stock, setStock] = useState<Company>(()=>{const row=byCode.get(new URLSearchParams(location.search).get('stock')||'');return row?company(row):stocks[0]}), [view, setView] = useState<View>(new URLSearchParams(location.search).has('stock')?'explore':'home');
+ const [stock, setStock] = useState<Company>(()=>{const row=byCode.get(new URLSearchParams(location.search).get('stock')||'');return row?company(row):stocks[0]}), [view, setView] = useState<View>(new URLSearchParams(location.search).get('view')==='picks'?'picks':new URLSearchParams(location.search).has('stock')?'explore':'home');
  const recentKey = storageKey + ':recent';
  const [recent,setRecent] = useState<ListedStock[]>(() => {
    try {
@@ -62,6 +64,8 @@ function Workspace({account,storageKey}:{account?:RemoteAccount;storageKey:strin
  const priceChange = latestPrice && previousPrice ? (latestPrice.close - previousPrice.close) / previousPrice.close * 100 : undefined;
  const [localSaved, setSaved] = useState<string[]>(() => account ? [] : readSaved(storageKey)), [dialog, setDialog] = useState<Dialog>(null);
  const saved = account ? account.saved : localSaved;
+ const reportIdentity=useIdentity();
+ useEffect(()=>{if(!reportIdentity.user)return;const ctl=new AbortController();const timer=setTimeout(()=>{fetch('/api/subscription',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',...(reportIdentity.accessToken?{Authorization:'Bearer '+reportIdentity.accessToken}:{})},body:JSON.stringify({codes:saved})}).catch(()=>{});},500);return()=>{clearTimeout(timer);ctl.abort();};},[JSON.stringify(saved),reportIdentity.user?.email,reportIdentity.accessToken]);
  const closeDialog = useCallback(() => setDialog(null), []);
  const select = (s: Company) => { setDialog(null); setRelatedLimit(6); try {localStorage.setItem("jukka-issue:"+s.code,JSON.stringify(s));} catch {} setStock(s); setView('explore'); window.scrollTo?.({ top: 0 }); };
  const navigate = (v: View) => { setView(v); window.scrollTo?.({ top: 0 }); };
@@ -87,14 +91,15 @@ function Workspace({account,storageKey}:{account?:RemoteAccount;storageKey:strin
      <div className="workspace-sidebar-inner">
        <nav className="workspace-nav" aria-label="주 메뉴">
          <button aria-current={view==='home'?'page':undefined} onClick={()=>navigate('home')}><Compass size={17}/>국내시장</button>
+         <button aria-current={view==='picks'?'page':undefined} onClick={()=>navigate('picks')}><Sparkles size={17}/>AI 종목 추천</button>
          <button aria-current={view==='market'?'page':undefined} onClick={()=>navigate('market')}><Newspaper size={17}/>시장 뉴스·AI 분석</button>
          <button aria-label="관심 종목 보기" aria-current={view==='watchlist'?'page':undefined} onClick={()=>navigate('watchlist')}><Bookmark size={17}/>관심종목<span>{saved.length}</span></button>
        </nav>
 
      </div></aside>
    <main id="main" className={view==='explore'?'simple-main company-page':'simple-main'}>{account?.controls}
-   {view==='home'?<MarketBrowser mode="ranking" onSelect={select} onNews={()=>navigate('market')}/>:view==='market'?<MarketNews onSelect={select}/>:view==='watchlist'?<>
-    <div className="page-heading"><div><span className="page-context">나의 투자</span><h1>관심종목</h1><p>저장한 종목 목록</p></div></div>{savedCompanies.length?<div className="simple-saved-list">{savedCompanies.map(item=><button key={item.code} aria-label={item.name+' 상세 보기'} onClick={()=>select(item)}><CompanyLogo code={item.code} mic={item.mic}/><span>{item.name}<small>{item.code}</small></span></button>)}</div>:<p>저장한 관심종목이 없습니다.</p>}
+   {view==='home'?<MarketBrowser mode="ranking" onSelect={select} onNews={()=>navigate('market')} onPicks={()=>navigate('picks')}/>:view==='picks'?<MarketPicks onSelect={select}/>:view==='market'?<MarketNews onSelect={select}/>:view==='watchlist'?<>
+    <div className="page-heading"><div><span className="page-context">나의 투자</span><h1><span className="page-title-icon"><Bookmark size={21} aria-hidden="true"/></span>관심종목</h1><p>저장한 종목 목록</p></div></div>{savedCompanies.length?<div className="simple-saved-list">{savedCompanies.map(item=><button key={item.code} aria-label={item.name+' 상세 보기'} onClick={()=>select(item)}><CompanyLogo code={item.code} mic={item.mic}/><span>{item.name}<small>{item.code}</small></span></button>)}</div>:<p className="saved-empty"><Bookmark size={24} aria-hidden="true"/>저장한 관심종목이 없습니다.</p>}
     <section className="recent-stocks" aria-labelledby="recent-stocks-heading">
      <div className="recent-stocks-heading"><h2 id="recent-stocks-heading"><Clock size={18} aria-hidden="true"/>최근 본 종목</h2><p>최근 조회한 5개 종목 · 별표로 관심종목 추가</p></div>
      {recent.length?<ul className="recent-stocks-list">{recent.slice(0,5).map(item=>{
@@ -106,23 +111,23 @@ function Workspace({account,storageKey}:{account?:RemoteAccount;storageKey:strin
      })}</ul>:<p className="recent-stocks-empty">최근 조회한 종목이 없습니다.</p>}
     </section>
    </>:<>
-    <section className="simple-company" aria-label="기업 핵심 정보">
-     <div className="company-summary"><div className="simple-company-top"><div className="company-identity"><CompanyLogo code={stock.code} mic={stock.mic} size="large"/><div><h1>{stock.name}</h1><p>{stock.code} · {metadata?.market||stock.sector}</p></div></div><button className="primary-button" disabled={account?.busy} aria-label={isSaved?'관심 종목에서 삭제':'관심 종목에 추가'} onClick={toggleSave}>{isSaved?<Check size={16}/>:<Plus size={16}/>} {isSaved?'저장됨':'관심종목'}</button></div></div>
-     <div className="simple-price">{quote.data?<><strong>{formatPrice(quote.data.price)}원</strong><div className="price-movement"><span className={quote.data.difference>=0?'price-up':'price-down'}>{quote.data.difference>=0?'+':''}{formatPrice(quote.data.difference)}원</span><Change value={quote.data.change}/></div><small>{quote.data.source==='kis'?'한국투자증권':'네이버페이 증권'} · {new Date(quote.data.timestamp).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})} 기준{quote.failed && ' · 갱신 지연'}</small></>:latestPrice?<><strong>{formatPrice(latestPrice.close)}원</strong>{priceChange!==undefined&&<div className="price-movement"><span className={priceChange>=0?'price-up':'price-down'}>{priceChange>=0?'+':''}{formatPrice(latestPrice.close-previousPrice!.close)}원</span><Change value={priceChange}/></div>}<span>{latestPrice.date} 종가 · {priceSourceName(series!.source)}</span></>:<p role="status">{quote.failed ? '현재가 연결 지연 · 자동 재조회 중' : '현재가 조회 중'}</p>}</div>
-     <div className="company-detail-grid"><div className="company-chart" id="price-overview"><QuoteSourceLink code={stock.code} mic={stock.mic||'XKRX'}/>{series?<PriceChart key={stock.code} stock={stock} prices={series.bars} source={series.source}/>:<p role="status">{series===null?'시세 연결 오류':'차트 조회 중'} <button onClick={()=>retryHistory(n=>n+1)}>차트 다시 조회</button></p>}</div>
-     <section className="business-profile" aria-label="사업 설명">
-      <div className="business-profile-heading"><h2>사업 설명</h2><a href="https://kind.krx.co.kr/corpgeneral/corpList.do?method=loadInitPage" target="_blank" rel="noreferrer">상장법인 정보 <ArrowUpRight size={14}/></a></div>
+    <CompanySectionNav key={'sections-'+stock.code}/><section className="simple-company" aria-label="기업 핵심 정보">
+     <div className="company-summary" id="price-overview" tabIndex={-1}><div className="simple-company-top"><div className="company-identity"><CompanyLogo code={stock.code} mic={stock.mic} size="large"/><div><h1>{stock.name}</h1><p>{stock.code} · {metadata?.market||stock.sector}</p></div></div><button className="primary-button" disabled={account?.busy} aria-label={isSaved?'관심 종목에서 삭제':'관심 종목에 추가'} onClick={toggleSave}>{isSaved?<Check size={16}/>:<Plus size={16}/>} {isSaved?'저장됨':'관심종목'}</button></div></div>
+     <div className="simple-price">{quote.data?<><strong>{formatPrice(quote.data.price)}원</strong><div className="price-movement"><span className={quote.data.difference>=0?'price-up':'price-down'}>{quote.data.difference>=0?'+':''}{formatPrice(quote.data.difference)}원</span><Change value={quote.data.change}/></div><small>{quote.data.source==='kis'?'한국투자증권':'네이버페이 증권'} · {formatUpdate(quote.data.timestamp)} 기준{quote.failed && ' · 갱신 지연'}</small></>:latestPrice?<><strong>{formatPrice(latestPrice.close)}원</strong>{priceChange!==undefined&&<div className="price-movement"><span className={priceChange>=0?'price-up':'price-down'}>{priceChange>=0?'+':''}{formatPrice(latestPrice.close-previousPrice!.close)}원</span><Change value={priceChange}/></div>}<span>{latestPrice.date} 종가 · {priceSourceName(series!.source)}</span></>:<p role="status">{quote.failed ? '현재가 연결 지연 · 자동 재조회 중' : '현재가 조회 중'}</p>}</div>
+     <div className="company-detail-grid"><div className="company-chart">{series?<PriceChart key={stock.code} stock={stock} prices={series.bars} source={series.source}/>:<p role="status">{series===null?'시세 연결 오류':'차트 조회 중'} <button onClick={()=>retryHistory(n=>n+1)}>차트 다시 조회</button></p>}</div>
+     <div className="company-side-details"><section className="business-profile" aria-label="사업 설명">
+      <div className="business-profile-heading"><h2><Building2 size={17} aria-hidden="true"/>사업 설명</h2><a href="https://kind.krx.co.kr/corpgeneral/corpList.do?method=loadInitPage" target="_blank" rel="noreferrer">상장법인 정보 <ArrowUpRight size={14}/></a></div>
       <p className="business-introduction">{brief?.does || (metadata?.products ? metadata.products+' 등을 주요 사업·제품으로 등록한 기업이에요.' : '등록된 주요 사업 정보가 없어요.')}</p>
       {brief?.products?.length ? <div className="business-products">{brief.products.map(product=><span key={product}>{product}</span>)}</div> : null}
       <p className="business-sector">업종 · {metadata?.industry||'확인된 업종 정보 없음'}</p>
      </section>
-     <FinancialOverview key={stock.code} company={stock.name} reports={financials} loading={filings.loading} error={filings.error} onRetry={filings.retry} onSources={report=>setDialog({type:'evidence',report})} onTerm={term=>setDialog({type:'term',term})}/>
+     <FinancialOverview key={stock.code} company={stock.name} reports={financials} loading={filings.loading} error={filings.error} onRetry={filings.retry} onSources={report=>setDialog({type:'evidence',report})} onTerm={term=>setDialog({type:'term',term})}/></div>
+     <UnifiedAnalysis key={stock.code} code={stock.code} currentQuote={quote.data} quoteDelayed={quote.failed}/>
      </div>
-     <InvestmentAssessment key={'assessment-'+stock.code} code={stock.code} currentQuote={quote.data} quoteDelayed={quote.failed}/>
-     <NewsInsights key={'news-'+stock.code} stock={stock}/>
+     <CompanyIntelligence key={'info-'+stock.code} code={stock.code} currentPrice={quote.data?.price||latestPrice?.close} priceAsOf={quote.data?formatUpdate(quote.data.timestamp):latestPrice?.date}/>
      </section>
      <CompanyFilings key={'filings-'+stock.code} code={stock.code} rows={filings.rows.filter(row=>row.source!=='naver')}/>
-     <section className="simple-related" aria-label="관련 회사"><h2>관련 기업</h2>{related.length?<div className="simple-related-list">{related.slice(0,relatedLimit).map(({stock:item,reason})=><button key={item.code} aria-label={item.name+' 살펴보기'} onClick={()=>select(item)}><CompanyLogo code={item.code} mic={item.mic} size="small"/><strong>{item.name}</strong><small>{reason}</small></button>)}{related.length>relatedLimit&&<button onClick={()=>setRelatedLimit(n=>n+6)}>관련 기업 더보기</button>}</div>:<p>확인된 관련 기업이 없어요.</p>}</section>
+     <section className="simple-related" aria-label="관련 회사"><h2>관련 기업</h2>{related.length?<div className="simple-related-list">{related.slice(0,relatedLimit).map(({stock:item,reason})=><button key={item.code} aria-label={item.name+' 살펴보기'} onClick={()=>select(item)}><CompanyLogo code={item.code} mic={item.mic} size="small"/><strong>{item.name}</strong><small>{reason}</small></button>)}{related.length>relatedLimit&&<button className="related-more" onClick={()=>setRelatedLimit(n=>n+6)}><ChevronDown size={15} aria-hidden="true"/>관련 기업 더보기</button>}</div>:<p>확인된 관련 기업이 없어요.</p>}</section>
    </>}
    </main></div>
    {dialog&&<Modal title={dialog.type==='term'?dialog.term+' 용어 설명':'재무 자료의 근거'} onClose={closeDialog}>{dialog.type==='term'?<div className="term-content"><h3>{glossary[dialog.term].title}</h3><p>{glossary[dialog.term].description}</p><p>{glossary[dialog.term].note}</p><p>{stock.name} · 공개 수치가 있는 기간과 같은 업종 기업을 함께 비교하세요.</p></div>:<AnalysisSources company={stock.name} report={dialog.type==='evidence'?dialog.report:financials.at(-1)}/>}</Modal>}

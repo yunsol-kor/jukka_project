@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, CircleHelp } from 'lucide-react';
+import { ArrowRight, CircleHelp, BarChart3, Wallet, ChartColumn } from 'lucide-react';
 import { formatPrice, type Term } from '../data';
 import { filingPeriod, filingSource, type Filing } from '../companyFilings';
 import { FinancialChart } from './FinancialChart';
@@ -24,7 +24,7 @@ export function FinancialOverview({ company, reports, loading, error, onRetry, o
 
   return <section className="overview-finance live-finance" id="financial-overview">
     <div className="financial-overview-heading">
-      <div><h3>재무 실적</h3>
+      <div><h3><BarChart3 size={17} aria-hidden="true"/>재무 실적</h3>
         <p>{latest ? (latest.periodEnd ? latest.periodEnd+' 마감' : filingPeriod(latest)) + (latest.source==='naver'?' · 실적 · ':' · 연결 실적 · ') + filingSource(latest, company) : '재무 실적'}</p>
       </div>
       {latest && <button className="source-action" onClick={()=>onSources(latest)}>재무 자료 출처 <ArrowRight size={15}/></button>}
@@ -36,7 +36,7 @@ export function FinancialOverview({ company, reports, loading, error, onRetry, o
       {(['매출액', '영업이익'] as const).map(term => {
         const amount = term === '매출액' ? latest?.revenue : latest?.profit;
         return <div key={term}>
-          <span>{term}<button type="button" aria-label={term + ' 용어 설명'} onClick={() => onTerm(term)}><CircleHelp size={15}/></button></span>
+          <span><span className="financial-metric-icon">{term==='매출액'?<Wallet size={15} aria-hidden="true"/>:<ChartColumn size={15} aria-hidden="true"/>}</span>{term}<button type="button" aria-label={term + ' 용어 설명'} onClick={() => onTerm(term)}><CircleHelp size={15}/></button></span>
           {amount === undefined ? <small>{loading?'조회 중…':'자료 없음'}</small> : <strong>{formatPrice(Number((Math.abs(amount)<1?amount*10000:amount).toFixed(2)))} <small>{Math.abs(amount)<1?'억 원':'조 원'}</small></strong>}
         </div>;
       })}

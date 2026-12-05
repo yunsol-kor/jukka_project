@@ -51,7 +51,7 @@ it('Supabase로 Google 로그인을 시작하고 로그인 상태와 로그아�
     },
   }));
   await userEvent.click(screen.getByRole('button',{name:'테스트 사용자'}));
-  expect(screen.getByRole('dialog',{name:'내 계정'})).toHaveTextContent('tester@example.com');
+  expect(screen.getByRole('dialog',{name:'내 정보'})).toHaveTextContent('tester@example.com');
   await userEvent.click(screen.getByRole('button',{name:'로그아웃'}));
   expect(signOut).toHaveBeenCalledWith({scope:'local'});
   expect(screen.getByRole('button',{name:'로그인'})).toBeInTheDocument();
@@ -73,12 +73,12 @@ it('API 검색 결과를 키보드로 선택하고 기준일이 있는 종가를
   expect(await screen.findByText('2026-11-27 종가 · Twelve Data')).toBeInTheDocument();
 });
 
-it('홈에서 리서치 메뉴를 제거하고 종목별 Yahoo Finance 링크를 제공한다',()=>{
+it('기업 상세에서 불필요한 외부 시세 링크를 표시하지 않는다',()=>{
   render(<App/>);
   expect(within(screen.getByRole('navigation',{name:'주 메뉴'})).queryByText('리서치')).not.toBeInTheDocument();
   expect(screen.queryByText('공시 변경점')).not.toBeInTheDocument();
   expect(screen.queryByText('실적 예상 비교')).not.toBeInTheDocument();
-  expect(screen.getByRole('link',{name:'Yahoo Finance 시세 보기'})).toHaveAttribute('href','https://finance.yahoo.com/quote/005930.KS/');
+  expect(screen.queryByRole('link',{name:/Yahoo Finance/})).not.toBeInTheDocument();
 });
 
 it('이전 연간 보고서와 같은 기간의 OpenDART 분기 자료가 있을 때 최신 분기 원문을 표시한다',async()=>{

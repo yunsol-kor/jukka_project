@@ -35,3 +35,5 @@ it('어느 문장에도 유효한 기사 번호가 없으면 성공한 분석으
  mocks.research.mockResolvedValue(context());mocks.generate.mockResolvedValue({...analysis(),summary:'출처 없는 결론이에요.'});
  const res=await run();expect(res.code).toBe(502);expect(res.value.error).toContain('근거 기사가 연결된 요약');
 });
+
+it('커뮤니티 게시글만 근거인 후보는 관망으로 제한하고 사실·일정으로 전환하지 않는다',async()=>{mocks.research.mockResolvedValue({rows:[{title:'신규 공급계약 소문',url:'https://example.com/post',type:'community',stockCode:'399720',date:new Date().toISOString()}],priceContext:[{code:'399720',lastClose:1000}],coverage:{communityPostCount:1}});mocks.generate.mockResolvedValue({...analysis(),summary:'게시글에서 수주 의견이 나왔습니다. [1]',facts:['계약이 확정됐습니다. [1]'],schedule:['발표 예정입니다. [1]'],companies:[{code:'399720',stance:'관심 후보',reason:'수주 의견을 관찰합니다.',sources:[1]}]});const res=await run();expect(res.value.analysis.facts).toEqual([]);expect(res.value.analysis.schedule).toEqual([]);expect(res.value.analysis.companies[0]).toMatchObject({stance:'관망',evidenceKind:'community'});expect(res.value.analysis.summary).toContain('커뮤니티 의견 포함');});

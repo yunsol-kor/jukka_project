@@ -1,3 +1,5 @@
+import {Newspaper,Sparkles,CalendarDays} from 'lucide-react';
+import {formatUpdate} from './formatUpdate';
 import {useEffect,useRef,useState} from 'react';
 import {useFeed} from '../useFeed';
 import {type Company} from '../domestic';
@@ -13,7 +15,7 @@ export function MarketNews({onSelect}:{onSelect:(c:Company)=>void}){
  const [category,setCategory]=useState('전체');
  const [publisher,setPublisher]=useState('전체');
  const [articleLimit,setArticleLimit]=useState(8);
- const [days,setDays]=useState(14);
+ const [days,setDays]=useState(7);
  const [attempt,retry]=useState(0);
  const {data,failed}=useFeed<{rows:Article[];sources?:{publisher:string;available:boolean}[]}>('/api/market?topic=marketNews&attempt='+attempt,300000);
  const [result,setResult]=useState<Result>(),[error,setError]=useState(''),[busy,setBusy]=useState(false);
@@ -36,14 +38,14 @@ export function MarketNews({onSelect}:{onSelect:(c:Company)=>void}){
  const publishers=[...new Set((data?.rows||[]).map(row=>row.publisher).filter((value):value is string=>Boolean(value)))];
  const visibleArticles=(data?.rows||[]).filter(row=>(publisher==='전체'||row.publisher===publisher)&&(category==='전체'||row.category===category));
  return <section className="market-news-page">
- <div className="page-heading"><div><h1>시장 뉴스·AI 분석</h1><p>시장 뉴스와 관련 기업 분석</p></div><button className="primary-button" disabled={busy} onClick={analyze}>{busy?'뉴스 읽는 중…':error?'뉴스 분석 다시 시도':analysis?'분석 새로고침':'AI 분석하기'}</button></div>
+ <div className="page-heading"><div><h1><span className="page-title-icon"><Newspaper size={21} aria-hidden="true"/></span>시장 뉴스·AI 분석</h1><p>시장 뉴스와 관련 기업 분석</p></div><button className="primary-button" disabled={busy} onClick={analyze}><Sparkles size={16} aria-hidden="true"/>{busy?'뉴스 읽는 중…':error?'뉴스 분석 다시 시도':analysis?'분석 새로고침':'AI 분석하기'}</button></div>
  <div className="analysis-period" aria-label="분석 기간">{[7,14,30].map(value=><button key={value} disabled={busy} aria-pressed={days===value} onClick={()=>{setDays(value);setResult(undefined);setError('')}}>최근 {value}일</button>)}</div>
  {error&&<p className="feedback error" role="alert">{error}</p>}
  {busy&&<p className="feedback" role="status">뉴스와 주가 자료를 모아 기대 요인·위험을 분석하고 있어요.</p>}
  {analysis&&(busy||error)&&<p className="analysis-update-note" role="status">이전 분석 결과예요. {busy?'새 자료로 갱신하고 있어요.':'갱신에 실패해 마지막 결과를 표시해요.'}</p>}
  {!analysis&&!busy&&!error&&<div className="news-analysis-intro"><strong>뉴스 분석</strong><p>기간 선택 후 AI 분석하기를 눌러 요약과 위험 요인을 확인하세요.</p></div>}
  {analysis&&result&&<MarketNewsResult key={result.createdAt} result={result} onSelect={onSelect}/>}
- <section className="market-original-news" aria-label="뉴스 원문"><header><h2>뉴스 원문</h2><span>{data?visibleArticles.length+'건':'조회 중'}</span></header><div>
+ <section className="market-original-news" aria-label="뉴스 원문"><header><h2><Newspaper size={17} aria-hidden="true"/>뉴스 원문</h2><span>{data?visibleArticles.length+'건':'조회 중'}</span></header><div>
  <div className="analysis-period" aria-label="뉴스 분야">{['전체','주식·증시','거시경제','기업·산업'].map(value=><button key={value} aria-pressed={category===value} onClick={()=>{setCategory(value);setArticleLimit(8)}}>{value==='전체'?'투자 뉴스 전체':value}</button>)}</div>
  <div className="publisher-toolbar"><label>언론사 <select value={publisher} onChange={event=>{setPublisher(event.target.value);setArticleLimit(8)}}>
  {['전체',...publishers].map(value=><option key={value}>{value}</option>)}</select></label>
@@ -51,7 +53,7 @@ export function MarketNews({onSelect}:{onSelect:(c:Company)=>void}){
  <div className="headline-list">
  {failed&&<p className="feedback error" role="alert">시장 뉴스 연결 실패 <button onClick={()=>retry(n=>n+1)}>다시 조회</button></p>}
  {!data&&!failed&&<p className="feedback" role="status">뉴스 조회 중</p>}
- {visibleArticles.slice(0,articleLimit).map(row=><article className="headline-item" key={row.url}><div className="headline-meta"><span>{row.publisher}</span><time>{row.date&&new Date(row.date).toLocaleString('ko-KR')}</time></div><a target="_blank" rel="noreferrer" href={row.url}>{row.title}</a></article>)}
+ {visibleArticles.slice(0,articleLimit).map(row=><article className="headline-item" key={row.url}><div className="headline-meta"><span>{row.publisher}</span><time><CalendarDays size={12} aria-hidden="true"/>{row.date&&formatUpdate(row.date)}</time></div><a target="_blank" rel="noreferrer" href={row.url}>{row.title}</a></article>)}
  {data && visibleArticles.length===0 && <p className="feedback">선택한 조건에 맞는 기사가 없어요.</p>}
  {articleLimit<visibleArticles.length&&<button className="load-more" onClick={()=>setArticleLimit(n=>n+8)}>기사 더보기 · {articleLimit} / {visibleArticles.length}</button>}</div></div></section></section>;
 }

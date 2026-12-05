@@ -17,9 +17,10 @@ it('별칭으로 찾아 최근 본 종목을 복원하고 최근 7일 뉴스·�
   const view=render(<App/>);
   await user.type(screen.getByRole('combobox',{name:'종목 검색'}),'삼전{Enter}');
   expect(screen.getByRole('region',{name:'종목 브리핑'})).toBeVisible();
+  await userEvent.click(screen.getByText('자료 출처 · 뉴스·공시 원문'));
   const news=await screen.findByRole('link',{name:'지난주 실적 보도'});
   expect(await screen.findByRole('link',{name:'현금배당 결정'})).toBeVisible();
-  expect(screen.getByText('11월 27일')).toBeVisible();
+  expect(within(screen.getByRole('region',{name:'종목 브리핑'})).getByText('11월 27일')).toBeVisible();
   expect(document.querySelector('#price-overview')!.compareDocumentPosition(news) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   view.unmount();render(<App/>);
   await user.click(screen.getByRole('combobox',{name:'종목 검색'}));

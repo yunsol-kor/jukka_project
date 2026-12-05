@@ -16,23 +16,4 @@ it('홈은 전체 시장 순위를 표시하고 검색 상세, 용어, 로그인
  await user.click(screen.getByRole('button',{name:'로그인'}));
  expect(screen.getByRole('dialog',{name:'주까에 로그인'})).toBeVisible();
 });
-it('홈은 순위를 먼저 보여주고 옆의 추천 버튼을 누를 때만 분석을 펼친다',async()=>{
- window.history.replaceState({},'','/');
- const fetcher=vi.spyOn(globalThis,'fetch').mockResolvedValue(Response.json({rows:[]}));
- const user=userEvent.setup();render(<App/>);
- const button=screen.getByRole('button',{name:/AI 종목 추천/});
- expect(button).toHaveAttribute('aria-expanded','false');
- expect(screen.queryByRole('region',{name:'AI 종목 후보'})).toBeNull();
- expect(fetcher.mock.calls.some(([url])=>String(url).includes('marketDigest'))).toBe(false);
- expect(button.closest('.dashboard-aside')).not.toBeNull();
- expect(document.querySelector('.insight-entry')).toBeNull();
- expect(screen.getByRole('button',{name:'주까 홈'})).toHaveTextContent('주까');
- expect(within(screen.getByRole('button',{name:'주까 홈'})).getByRole('presentation')).toHaveAttribute('src','/brand/symbol.svg');
- await user.click(button);
- expect(button).toHaveAttribute('aria-expanded','true');
- expect(await screen.findByRole('region',{name:'AI 종목 후보'})).toBeVisible();
- expect(fetcher.mock.calls.some(([url])=>String(url).includes('marketDigest'))).toBe(true);
- await user.click(button);
- expect(screen.queryByRole('region',{name:'AI 종목 후보'})).toBeNull();
- expect(screen.getByRole('heading',{name:'국내 시장 순위'})).toBeVisible();
-});
+it('홈에서는 추천 분석을 요청하지 않고 보러가기 카드로 별도 탭에 진입한다',async()=>{window.history.replaceState({},'','/');const fetcher=vi.spyOn(globalThis,'fetch').mockResolvedValue(Response.json({rows:[]}));const user=userEvent.setup();render(<App/>);const nav=screen.getByRole('navigation',{name:'주 메뉴'});expect(within(nav).getByRole('button',{name:'AI 종목 추천'})).toBeVisible();expect(screen.queryByRole('region',{name:'AI 종목 후보'})).toBeNull();expect(fetcher.mock.calls.some(([url])=>String(url).includes('marketDigest'))).toBe(false);const entry=screen.getByRole('button',{name:'AI 종목 추천 보러가기'});expect(entry.closest('.dashboard-aside')).not.toBeNull();await user.click(entry);expect(await screen.findByRole('region',{name:'AI 종목 후보'})).toBeVisible();expect(within(nav).getByRole('button',{name:'AI 종목 추천'})).toHaveAttribute('aria-current','page');expect(fetcher.mock.calls.some(([url])=>String(url).includes('marketDigest'))).toBe(true);expect(screen.queryByRole('heading',{name:'국내 시장 순위'})).toBeNull();await user.click(within(nav).getByRole('button',{name:'국내시장'}));expect(screen.getByRole('heading',{name:'국내 시장 순위'})).toBeVisible();});

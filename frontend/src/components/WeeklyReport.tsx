@@ -1,34 +1,10 @@
-import { useEffect, useState } from 'react';
-import { useIdentity } from '../account';
-import type { Stock } from '../data';
-
-export function WeeklyReport({stock}: {stock: Pick<Stock,'code'|'name'>}) {
-  const [subscribed,setSubscribed] = useState(false);
-  const [message,setMessage] = useState('');
-  const {user,mail,accessToken} = useIdentity();
-  const endpoint='/api/market?topic=weekly&code='+stock.code;
-  const [ready,setReady]=useState(false);
-  const [busy,setBusy]=useState(false);
-  useEffect(()=>{
-    if(!mail || !user)return;
-    let active=true;
-    fetch(endpoint,{headers:accessToken ? {Authorization:`Bearer ${accessToken}`} : undefined}).then(async r=>{if(!r.ok)throw Error();return r.json();}).then(v=>{if(active){setSubscribed(v.subscribed);setReady(true);}}).catch(()=>{if(active)setMessage('구독 정보를 불러오지 못했어요.');});
-    return ()=>{active=false;};
-  },[mail,user?.email,accessToken,endpoint]);
-  async function change() {
-    if (!mail || !user || !ready) return;
-      setBusy(true);
-      try {
-        const headers = new Headers({'Content-Type':'application/json'});
-        if (accessToken) headers.set('Authorization',`Bearer ${accessToken}`);
-        const r=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify({subscribe:!subscribed})});
-        if(!r.ok)throw Error();
-        setSubscribed((await r.json()).subscribed);setMessage('구독 설정을 저장했어요.');
-      } catch {setMessage('구독 설정을 저장하지 못했어요.');}
-      finally {setBusy(false);}
-  }
-  return <><h4>주간 AI 리포트</h4>
-    <p>{mail ? (user ? user.email+' · 매주 월요일 오전 9시 발송' : 'Google 로그인 후 이메일로 받아볼 수 있어요.') : '현재 이메일 구독을 사용할 수 없어요.'}</p>
-    {mail && user && <button disabled={busy || !ready} aria-pressed={subscribed} onClick={change}>{subscribed ? '이메일 구독 해지' : '이메일 구독'}</button>}
-    {message && <p role="status">{message}</p>}</>;
+import {useEffect,useState} from 'react';
+import {useIdentity} from '../account';
+import type {Stock} from '../data';
+export function WeeklyReport({stock:_stock}:{stock?:Pick<Stock,'code'|'name'>}){
+ const {user,accessToken}=useIdentity();
+ const [state,setState]=useState<{subscribed:boolean;available:boolean}|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[attempt,retry]=useState(0);
+ useEffect(()=>{setState(null);setMessage('');if(!user)return;const ctl=new AbortController();fetch('/api/subscription',{headers:accessToken?{Authorization:'Bearer '+accessToken}:{},signal:ctl.signal}).then(async r=>{if(!r.ok)throw Error();return r.json();}).then(v=>{if(!ctl.signal.aborted)setState(v);}).catch(()=>{if(!ctl.signal.aborted)setMessage('구독 상태를 불러오지 못했어요.');});return()=>ctl.abort();},[user?.email,accessToken,attempt]);
+ async function change(){if(!state||busy)return;setBusy(true);setMessage('');const owner=user?.email;try{let codes:string[]=[];try{const raw=JSON.parse(localStorage.getItem('jukka-watchlist:'+owner)||'[]');if(Array.isArray(raw))codes=raw;}catch{}const r=await fetch('/api/subscription',{method:'POST',headers:{'Content-Type':'application/json',...(accessToken?{Authorization:'Bearer '+accessToken}:{})},body:JSON.stringify({subscribe:!state.subscribed,codes})});if(!r.ok)throw Error();const result=await r.json();setState(result);setMessage(result.subscribed?'주간 리포트를 신청했어요.':'구독을 해지했어요.');}catch{setMessage('설정을 저장하지 못했어요. 다시 시도해 주세요.');}finally{setBusy(false);}}
+ return <section className="weekly-settings" aria-label="주간 리포트 구독"><h3>주간 리포트</h3><p>매주 월요일 오전 9시 (한국 시간)</p><p>관심종목의 주간 주가 변화, 주요 뉴스, AI 분석 요약과 주까 상세 링크를 보내드려요.</p><small>관심종목이 없으면 주요 기업 3곳의 주간 소식을 보내드려요. 자료를 확인하지 못한 항목은 미확인으로 표시합니다.</small>{user?<><p>수신 이메일: <strong>{user.email}</strong></p><p role="status">구독 상태: {state?(state.subscribed?'구독 중':'미구독'):'확인 중'}</p>{state&&<button disabled={busy||(!state.subscribed&&!state.available)} aria-pressed={state.subscribed} onClick={change}>{busy?'저장 중':state.subscribed?'구독 해지':'주간 리포트 신청'}</button>}{state&&!state.available&&<small>현재 이메일 발송 설정을 준비 중이에요.</small>}{!state&&message&&<button onClick={()=>retry(n=>n+1)}>구독 상태 다시 조회</button>}</>:<p>로그인 후 내 정보에서 신청할 수 있어요.</p>}{message&&<p role="status">{message}</p>}</section>;
 }

@@ -1,3 +1,4 @@
+import subscription from '../api/subscription.js';
 import { handleStocks } from '../api/stocks.js';
 import overseas from '../api/overseas.js';
 import account from '../api/account.js';
@@ -12,12 +13,13 @@ export function localApi() {
       const local = ['localhost', '127.0.0.1', '::1'].includes(host);
       return handleStocks(req, res, local ? process.env.DATA_GO_KR_SERVICE_KEY : undefined);
     };
-    const routes = new Map([['/api/stocks',localStocks],['/api/overseas',overseas],['/api/account',account],['/api/market',market],['/api/weekly',weekly]]);
+    const routes = new Map([['/api/stocks',localStocks],['/api/overseas',overseas],['/api/account',account],['/api/market',market],['/api/weekly',weekly],['/api/subscription',subscription]]);
     server.middlewares.use(async (req,res,next)=>{
       const url = new URL(req.url,'http://localhost');
       const handler = routes.get(url.pathname);
       if (!handler) return next();
       req.query = Object.fromEntries(url.searchParams);
+      res.send = body => {res.end(body);};
       res.status = status => {res.statusCode=status;return res;};
       res.json = data => {res.setHeader('Content-Type','application/json');res.end(JSON.stringify(data));};
       res.redirect = (status,location) => {res.writeHead(status,{Location:location});res.end();};

@@ -20,7 +20,7 @@ it('예시 밖의 기업도 동일한 상세 순서를 사용하고 빠른 전�
   const user=userEvent.setup();
   await user.type(screen.getByRole('combobox',{name:'종목 검색'}),'247540{Enter}');
   expect(screen.getByRole('heading',{name:'에코프로비엠'})).toBeVisible();
-  await screen.findByText('123,000원');
+  await screen.findByText('123,000원',{selector:'.simple-price strong'});
   expect(screen.getByText('+2,000원')).toBeVisible();
   const chart=await screen.findByRole('region',{name:'주가 차트'});
   const business=screen.getByRole('region',{name:'사업 설명'});
@@ -28,7 +28,11 @@ it('예시 밖의 기업도 동일한 상세 순서를 사용하고 빠른 전�
   const brief=screen.getByRole('region',{name:'종목 브리핑'});
   expect(chart.compareDocumentPosition(business)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(business.compareDocumentPosition(finance)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(document.querySelector('.company-detail-grid')).toContainElement(brief);
+  expect(document.querySelector('.company-chart')).not.toContainElement(brief);
   expect(finance.compareDocumentPosition(brief)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(document.querySelector('.company-side-details')).toContainElement(business);
+  expect(document.querySelector('.company-side-details')).toContainElement(finance);
   await screen.findByRole('link',{name:'새 기업 기사'});
   await act(async()=>{for(const finish of oldRequests)finish(Response.json({price:999999,rows:[{title:'이전 기업 기사',url:'https://example.org/old'}],bars:[]}));});
   expect(screen.queryByText('999,999원')).toBeNull();

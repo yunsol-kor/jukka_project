@@ -9,7 +9,7 @@ type Entry={label:string;tone:'consider'|'wait'|'caution'|'insufficient';headlin
 type Assessment={code:string;stance:'검토 가능'|'관망'|'주의'|'판단 보류';entry?:Entry;summary:string;horizon:string;positives:Finding[];risks:Finding[];conditions:string[];checklist?:CheckItem[];missing:string[];sources:{title:string;url:string;date?:string}[];createdAt:string};
 const stances={'검토 가능':{className:'consider',Icon:CircleCheck},'관망':{className:'wait',Icon:Eye},'주의':{className:'caution',Icon:ShieldAlert},'판단 보류':{className:'insufficient',Icon:Clock3}};
 
-export function InvestmentAssessment({code,currentQuote,quoteDelayed=false}:{code:string;currentQuote?:CurrentQuote;quoteDelayed?:boolean}){
+export function InvestmentAssessment({code,currentQuote,quoteDelayed=false,trigger=0}:{code:string;currentQuote?:CurrentQuote;quoteDelayed?:boolean;trigger?:number}){
   const [data,setData]=useState<Assessment>(),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const request=useRef<AbortController|null>(null);
   useEffect(()=>()=>{const old=request.current;request.current=null;old?.abort();},[]);
@@ -25,6 +25,7 @@ export function InvestmentAssessment({code,currentQuote,quoteDelayed=false}:{cod
     }catch(reason){if(request.current===ctl)setError(ctl.signal.aborted?'분석 시간이 길어졌어요. 다시 시도해 주세요.':reason instanceof Error?reason.message:'투자 판단에 실패했어요.');}
     finally{clearTimeout(deadline);if(request.current===ctl)setBusy(false);}
   }
+  useEffect(()=>{if(trigger>0)void assess();},[trigger]);
   const tone=data?stances[data.stance]:null;
   return <section className="investment-assessment" aria-label="AI 투자 판단" aria-busy={busy}>
     <header className="investment-heading"><div><span className="investment-eyebrow"><Sparkles size={14}/>AI 투자 판단</span><h2>매수 시점 분석</h2><p>가격 위치·실적·위험 요인 분석</p></div>
@@ -36,22 +37,22 @@ export function InvestmentAssessment({code,currentQuote,quoteDelayed=false}:{cod
     {data&&tone&&<>
       {data.entry?<EntryView entry={data.entry} currentQuote={currentQuote} quoteDelayed={quoteDelayed}/>:<div className={'investment-verdict '+tone.className}><span><tone.Icon size={21}/>{data.stance}</span><p>{data.summary}</p></div>}
       <div className="investment-key-reasons">
-        <section><h3>좋게 보는 점</h3>{data.positives.length?data.positives.slice(0,2).map((row,i)=><p key={i}>{row.text}<FindingSources ids={row.sources} sources={data.sources}/></p>):<p>아직 충분한 근거가 없어요.</p>}</section>
-        <section><h3>주의할 점</h3>{data.risks.length?data.risks.slice(0,2).map((row,i)=><p key={i}>{row.text}<FindingSources ids={row.sources} sources={data.sources}/></p>):<p>확인된 위험이 없다고 안전한 투자를 뜻하지는 않아요.</p>}</section>
+        <section><h3>긍정 요인</h3>{data.positives.length?data.positives.slice(0,2).map((row,i)=><p key={i}>{row.text}<FindingSources ids={row.sources} sources={data.sources}/></p>):<p>아직 충분한 근거가 없어요.</p>}</section>
+        <section><h3>주의 요인</h3>{data.risks.length?data.risks.slice(0,2).map((row,i)=><p key={i}>{row.text}<FindingSources ids={row.sources} sources={data.sources}/></p>):<p>확인된 위험이 없다고 안전한 투자를 뜻하지는 않아요.</p>}</section>
       </div>
-      <section className="investment-checklist" aria-label="매수 전 확인"><h3>매수 전 확인</h3>
+      <details className="analysis-extra"><summary>판단 상세 펼치기</summary><section className="investment-checklist" aria-label="매수 전 확인"><h3>매수 전 확인</h3>
         <p>{data.entry?.next||'아래 확인 조건을 참고하세요.'}</p>
         {data.checklist?.length?<ol>{data.checklist.slice(0,3).map((row,i)=><li key={i}><h4>{row.title}</h4><p>{row.check}</p><dl><div><dt>기대가 이어지려면</dt><dd>{row.positiveSignal}</dd></div><div><dt>다시 조심해야 할 때</dt><dd>{row.warningSignal}</dd></div></dl><FindingSources ids={row.sources} sources={data.sources}/></li>)}</ol>:<ul>{(data.conditions.length?data.conditions:['최근 실적과 공시를 추가로 확인하세요.']).map((row,i)=><li key={i}>{row}</li>)}</ul>}
       </section>
       {!!data.missing?.length&&<p className="investment-missing">확인 부족: {data.missing.join(' · ')}</p>}
-      <details className="investment-more"><summary>상세 분석·수치·근거 보기<ChevronDown size={16}/></summary>
+      </details><details className="investment-more"><summary>상세 분석·수치·근거 보기<ChevronDown size={16}/></summary>
         {data.entry&&<section><h3>기업 검토 의견 · {data.stance}</h3><p>{data.summary}</p></section>}
         {data.entry&&<EntryDetails entry={data.entry}/>}
         <section><h3>분석에 사용한 원문</h3><ol>{data.sources.map((source,i)=><li key={source.url+i}><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a>{source.date&&<small>{source.date}</small>}</li>)}</ol><p>실적과 뉴스·공시 제목·발췌 기준 · {data.horizon} 기업 검토 의견</p></section>
       </details>
       <AnalysisMeta createdAt={data.createdAt}>공개 자료 기준</AnalysisMeta>
     </>}
-    <p className="investment-missing">AI 판단은 틀릴 수 있어요. 수익을 보장하지 않으며, 투자 결정 전 원문 자료와 손실 위험을 확인하세요.</p>
+    <p className="investment-missing">AI 해석입니다. 투자 전 원문과 위험을 확인하세요.</p>
   </section>;
 }
 
@@ -72,7 +73,7 @@ function EntryView({entry,currentQuote,quoteDelayed}:{entry:Entry;currentQuote?:
     {(price||quote)&&<div className="entry-position-simple" aria-label="현재 가격 위치">
       <div className="entry-position-heading"><h3>{quote?'현재가':'확인된 종가'}</h3><span className="entry-period-badge">최근 {price?.sessions??30}거래일 기준</span></div>
       <div className="entry-current-quote"><strong>{(quote?.price??price!.lastClose).toLocaleString('ko-KR')}<small>원</small></strong>{quote&&Number.isFinite(quote.change)&&Number.isFinite(quote.difference)&&<span className={quote.difference>0?'quote-rise':quote.difference<0?'quote-fall':'quote-flat'}>전일 대비 {quote.difference>0?'+':''}{quote.difference.toLocaleString('ko-KR')}원 ({signed(quote.change)})</span>}</div>
-      {quote?<small className="entry-quote-time">{quote.source==='kis'?'한국투자증권':'네이버페이 증권'} · {new Date(quote.timestamp).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})} 기준{quoteDelayed?' · 갱신 지연':''}</small>:<small className="entry-quote-time">현재가를 확보하지 못해 {price!.asOf} 종가를 표시해요.</small>}
+      {quote?<small className="entry-quote-time">{quote.source==='kis'?'한국투자증권':'네이버페이 증권'} · {new Date(quote.timestamp).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} 기준{quoteDelayed?' · 갱신 지연':''}</small>:<small className="entry-quote-time">현재가를 확보하지 못해 {price!.asOf} 종가를 표시해요.</small>}
       {price&&<>
        <div className="entry-position-score"><div><span>가격 범위 내 위치</span><strong>{position===null?'—':position.toFixed(1)}{position!==null&&<small>%</small>}</strong></div><span className={'entry-position-label '+(position!==null&&position>=80?'high':position!==null&&position<=20?'low':'middle')}>{positionLabel}</span></div>
        {boundedPosition!==null&&<><meter min={0} max={100} value={boundedPosition} aria-label={'최근 '+(price.sessions??30)+'거래일 가격 범위 내 위치'} aria-valuetext={'가격 범위의 하단에서 '+position!.toFixed(1)+'% 위치'}/><div className="entry-range-labels"><span>하단 {price.rangeLow.toLocaleString('ko-KR')}원</span><span>상단 {price.rangeHigh.toLocaleString('ko-KR')}원</span></div></>}

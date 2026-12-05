@@ -1,3 +1,4 @@
+import subscription from './subscription.js';
 import { recentDisclosures } from '../server/recentDisclosures.js';
 import { briefPeriod, newsInPeriod } from '../server/briefPeriod.js';
 import { communityDigest, relatedDisclosures } from '../server/community.js';
@@ -39,6 +40,7 @@ async function briefNews(stock, period = briefPeriod()) {
 }
 
 export default async function handler(req,res) {
+  if(req.query.topic==='weekly')return subscription(req,res);
   res.setHeader('Cache-Control','private, no-store');
   const {code,topic} = req.query;
   if(topic==='investmentAssessment'){

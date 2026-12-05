@@ -1,6 +1,7 @@
+import {WeeklyReport} from './components/WeeklyReport';
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
-import { ArrowRight, Sparkles, ChartNoAxesCombined, UserRound } from 'lucide-react';
+import { ArrowRight, Sparkles, ChartNoAxesCombined, UserRound, Settings2 } from 'lucide-react';
 import { Modal } from './components/Modal';
 type Account = {enabled:boolean; loading?: boolean; shared:boolean; mail:boolean; user: {name:string; email:string} | null};
 type Identity = Account & {
@@ -68,7 +69,7 @@ function failedLogin() {
 
 export function AccountMenu() {
   const {enabled,loading,user,signIn,signOut} = useIdentity();
-  const [open,setOpen] = useState(failedLogin);
+  const [open,setOpen] = useState(()=>failedLogin()||new URLSearchParams(location.search).has("account"));
   const [message,setMessage] = useState(() => failedLogin()?'로그인이 취소되었거나 만료됐어요. 다시 시도해 주세요.':'');
   const [busy,setBusy] = useState(false);
   const close = useCallback(()=>setOpen(false),[]);
@@ -100,12 +101,13 @@ export function AccountMenu() {
   const googleButtonText = <><img src="https://www.gstatic.com/images/branding/googleg/1x/googleg_standard_color_18dp.png" width="18" height="18" alt="" />Google 계정으로 계속하기</>;
   return <>
     <button className="account-entry" onClick={() => setOpen(true)}><UserRound size={16}/><span>{user?.name || '로그인'}</span></button>
-    {open && <Modal onClose={close} className={'account-dialog '+(!user?'login-dialog':'')} title={user ? '내 계정' : '주까에 로그인'} icon={!user && <span className="login-wordmark" aria-hidden="true"><ChartNoAxesCombined size={20}/></span>}>
+    <button className="account-entry" onClick={()=>setOpen(true)}><Settings2 size={16} aria-hidden="true"/>내 정보</button>
+    {open && <Modal onClose={close} className={'account-dialog '+(!user?'login-dialog':'')} title={user ? '내 정보' : '주까에 로그인'} icon={!user && <span className="login-wordmark" aria-hidden="true"><ChartNoAxesCombined size={20}/></span>}>
       <div className="login-sheet">
         {user ? <>
           <div className="account-avatar" aria-hidden="true"><UserRound size={28}/></div>
           <p className="account-name">{user.name}</p><p>{user.email}</p>
-          <button className="account-secondary" disabled={busy} onClick={logout}>로그아웃</button>
+          <WeeklyReport key={user.email}/><button className="account-secondary" disabled={busy} onClick={logout}>로그아웃</button>
         </> : <>
           <div className="login-visual" aria-hidden="true">
             <div className="login-visual-orbit"/>

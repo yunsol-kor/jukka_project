@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, within, fireEvent } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { PriceChart } from '../components/PriceChart';
 import { stocks } from '../data';
@@ -18,14 +18,17 @@ it('오늘 차트의 09:00~15:30 축을 고정한 채 1초마다 현재가와 �
  await act(async()=>{await vi.advanceTimersByTimeAsync(1);});
  const chart=screen.getByRole('region',{name:'주가 차트'});
  const svg=within(chart).getByRole('img');
- expect(within(chart).getByText('09:00',{selector:'text'})).toHaveAttribute('x','18');
- expect(within(chart).getByText('15:30',{selector:'text'})).toHaveAttribute('x','578');
- expect(within(chart).getByText('101',{selector:'strong'})).toBeInTheDocument();
+ expect(within(chart).getByText('09:00',{selector:'span'})).toHaveStyle({left:'2.6470588235294117%'});
+ expect(within(chart).getByText('15:30',{selector:'span'})).toHaveStyle({left:'85%'});
+ expect(chart.querySelector('.chart-price-readout')).toBeNull();
+ Object.defineProperty(svg,'getBoundingClientRect',{value:()=>({left:0,top:0,width:680,height:278})});
+ const hover=new Event('pointermove',{bubbles:true});Object.assign(hover,{clientX:300,pointerId:1});fireEvent(svg,hover);
+ expect(within(chart).getByRole('tooltip')).toHaveTextContent('101원');
  const previousX=Number(svg.querySelector('circle')?.getAttribute('cx'));
  await act(async()=>{await vi.advanceTimersByTimeAsync(1000);});
- expect(within(chart).getByText('102',{selector:'strong'})).toBeInTheDocument();
+ expect(within(chart).getByRole('tooltip')).toHaveTextContent('102원');
  expect(Number(svg.querySelector('circle')?.getAttribute('cx'))).toBeGreaterThan(previousX);
- expect(within(chart).getByText('15:30',{selector:'text'})).toHaveAttribute('x','578');
+ expect(within(chart).getByText('15:30',{selector:'span'})).toHaveStyle({left:'85%'});
  const calls=fetcher.mock.calls.length;
  view.unmount();
  await act(async()=>{await vi.advanceTimersByTimeAsync(30000);});

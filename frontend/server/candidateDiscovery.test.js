@@ -1,0 +1,6 @@
+import {expect,it} from 'vitest';
+import {balancedCompanies,balancedEvidence,discoverySeeds,mentionsCompany} from './candidateDiscovery.js';
+const article=(title,i)=>({title,url:'https://example.com/'+i,date:'2026-12-05T05:00:00Z'});
+it('대기업 기사 수가 많아도 코스닥·다른 업종 후보가 가격 검토 전에 밀리지 않는다',()=>{const articles=[...Array.from({length:60},(_,i)=>article('삼성전자 실적 전망',i)),article('가온칩스 신규 공급계약',61),article('빛과전자 실적 발표',62),article('강원랜드 실적 발표',63)];const selected=balancedCompanies(articles,3);expect(selected.some(row=>row.market==='KOSDAQ')).toBe(true);expect(balancedCompanies(articles,24).map(row=>row.code)).toContain('399720');const evidence=balancedEvidence(articles,6);expect(evidence.some(row=>row.title.includes('가온칩스'))).toBe(true);expect(evidence.some(row=>row.title.includes('빛과전자'))).toBe(true);});
+it('인지도가 아닌 실제 거래활동에서 탐색 대상을 추가한다',()=>{const selected=discoverySeeds([article('삼성전자 실적',1)],[{rows:[{code:'399720',price:1000}]}]);expect(selected.map(row=>row.code)).toContain('399720');expect(discoverySeeds([],[{rows:[{code:'399720',price:NaN}]}])).toEqual([]);});
+it('짧은 기업명이 일반 단어 일부에 들어가면 기업 언급으로 취급하지 않는다',()=>{expect(mentionsCompany({name:'대상'},article('수상 대상자 발표',1))).toBe(false);expect(mentionsCompany({name:'대상'},article('대상, 실적 발표',2))).toBe(true);});

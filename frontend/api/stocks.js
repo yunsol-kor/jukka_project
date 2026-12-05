@@ -1,3 +1,6 @@
+import {marketOverview} from '../server/marketOverview.js';
+import {monthlyReference} from '../server/monthlyReference.js';
+import {companyMetrics,revenueMix} from '../server/companyMetrics.js';
 import { ranking } from '../server/domesticMarket.js';
 import { publicStockBars, searchPublicStocks } from '../server/publicStockPrices.js';
 import { naverStockBars, searchNaverStocks, naverCurrentQuote, naverIntradayBars } from '../server/naverStocks.js';
@@ -37,10 +40,14 @@ export async function handleStocks(req, res, publicDataKey) {
 
   const { q, code, mic = 'XKRX', topic } = req.query;
   try {
+    if(topic==='overview'){res.setHeader('Cache-Control','public, max-age=15');return res.json(await marketOverview());}
     if(topic==='rank'){res.setHeader('Cache-Control','no-store');return res.json(await ranking(req.query));}
-    if (topic === 'quote' || topic === 'intraday') {
+    if (['quote','intraday','monthly','companyMetrics','revenueMix'].includes(topic)) {
       if (typeof code !== 'string' || !/^[0-9][0-9A-Z]{5}$/.test(code)) return res.status(400).end();
       res.setHeader('Cache-Control','no-store');
+      if(topic==='monthly')return res.json({code,...(monthlyReference(await naverStockBars(code))||{baselineClose:null,baselineDate:null,cutoff:null}),source:'naver'});
+      if(topic==='companyMetrics')return res.json(await companyMetrics(code));
+      if(topic==='revenueMix')return res.json(await revenueMix(code));
       if(topic==='quote'&&process.env.STOCK_STREAM_URL&&process.env.STREAM_TOKEN){
         try{
           const url=new URL(process.env.STOCK_STREAM_URL);url.searchParams.set('code',code);

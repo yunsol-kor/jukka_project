@@ -1,0 +1,7 @@
+import {createHmac,timingSafeEqual} from 'node:crypto';
+export function weekKey(now=new Date()) {const day=new Date(now.getTime()+9*3600000);day.setUTCHours(0,0,0,0);day.setUTCDate(day.getUTCDate()-(day.getUTCDay()+6)%7);return day.toISOString().slice(0,10);}
+export function validCodes(codes){return Array.isArray(codes)?[...new Set(codes.filter(c=>typeof c==='string'&&/^[0-9][0-9A-Z]{5}$/.test(c)))].slice(0,50):[];}
+const secret=()=>process.env.WEEKLY_UNSUBSCRIBE_SECRET||process.env.SESSION_SECRET;
+export function unsubscribeToken(id){if(!secret()||secret().length<32)throw Error('Unsubscribe secret missing');const data=Buffer.from(id).toString('base64url');return data+'.'+createHmac('sha256',secret()).update(data).digest('base64url');}
+export function unsubscribeUser(token){try{const [data,signature]=String(token).split('.');const expected=unsubscribeToken(Buffer.from(data,'base64url').toString()).split('.')[1];const a=Buffer.from(signature),b=Buffer.from(expected);if(a.length===b.length&&timingSafeEqual(a,b))return Buffer.from(data,'base64url').toString();}catch{}return null;}
+export function weeklyChange(bars,now=new Date()){const cutoff=new Date(now.getTime()-7*86400000).toISOString().slice(0,10);const latest=bars.at(-1),previous=bars.filter(b=>b.date<=cutoff).at(-1);return latest&&latest.date>cutoff&&previous&&previous.close>0?{from:previous.date,to:latest.date,percent:(latest.close/previous.close-1)*100}:null;}

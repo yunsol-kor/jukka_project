@@ -6,7 +6,7 @@ import { WeeklyReport } from './WeeklyReport';
 import {StockNewsAnalysis} from './StockNewsAnalysis';
 
 
-const sections = ['커뮤니티 분석', '뉴스 분석', '주간 리포트'] as const;
+const sections = ['뉴스 분석', '주간 리포트'] as const;
 export function NewsInsights({stock}:{stock:Pick<Stock,'code'|'name'>}) {
   const [section,setSection] = useState<string>(sections[0]);
   const [days,setDays] = useState(7);

@@ -44,13 +44,13 @@ function newsDate(value) {
   return Number.isFinite(Date.parse(stamp)) ? stamp : undefined;
 }
 
-export async function stockNews(code, period) {
+export async function stockNews(code, period, options={}) {
   const name = directory.find(row => row.code === code)?.name.replaceAll(' ', '').toLowerCase();
   const pageSize = period ? 30 : 10;
   const signal = AbortSignal.timeout(period ? 10000 : 8000);
   const articles = new Map();
   let previousTail;
-  for (let page = 1; page <= (period ? 5 : 1); page++) {
+  for (let page = 1; page <= (period ? Math.max(1,Math.min(5,options.maxPages||5)) : 1); page++) {
     const url = 'https://m.stock.naver.com/api/news/stock/' + code + '?page=' + page + '&pageSize=' + pageSize;
     let groups;
     try {

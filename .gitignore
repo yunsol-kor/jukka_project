@@ -14,3 +14,6 @@ publish/
 .vercel/
 supabase/.temp/
 supabase/.branches/
+
+# Local test verification report
+frontend/tmp-usability-results.json

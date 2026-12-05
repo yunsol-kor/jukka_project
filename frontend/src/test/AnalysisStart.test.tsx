@@ -1,0 +1,5 @@
+import {render,screen} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import {expect,it,vi} from 'vitest';
+import {UnifiedAnalysis} from '../components/UnifiedAnalysis';
+it('실행 전에는 세 분석 카드를 고르고 해당 항목의 설명·실행 버튼을 확인한다',async()=>{const fetcher=vi.spyOn(globalThis,'fetch').mockResolvedValue(Response.json({groups:[],sources:[],rows:[]}));render(<UnifiedAnalysis code="005930"/>);expect(screen.getByRole('group',{name:'분석 항목'})).toHaveClass('analysis-launch-grid');expect(screen.queryByRole('region',{name:'분석 안내'})).toBeNull();expect(screen.getByRole('button',{name:'종목 분석하기'})).toBeVisible();expect(screen.getByRole('button',{name:'종목 분석'})).toHaveAttribute('aria-pressed','true');expect(fetcher.mock.calls.some(([,options])=>options?.method==='POST')).toBe(false);await userEvent.click(screen.getByRole('button',{name:'뉴스 분석'}));expect(screen.getByRole('button',{name:'뉴스 분석'})).toHaveAttribute('aria-pressed','true');expect(screen.getByRole('button',{name:'뉴스 분석하기'})).toBeVisible();expect(screen.getByRole('button',{name:'종목 분석하기'})).toBeVisible();expect(fetcher.mock.calls.some(([,options])=>options?.method==='POST')).toBe(false);});

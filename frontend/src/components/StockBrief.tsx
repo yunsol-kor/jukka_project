@@ -65,7 +65,7 @@ export function RecentBrief({code,days=7}:{code:string;days?:number}) {
   return <div className="brief-columns-stock"><BriefColumn key={code+days+'news'} code={code} days={days} news/><BriefColumn key={code+days+'filings'} code={code} days={days} news={false}/></div>;
 }
 
-export function CommunityBrief({code}:{code:string}) {
+export function CommunityBrief({code,trigger=0}:{code:string;trigger?:number}) {
   const {data, failed, loading, retry} = useResource<Community>('/api/market?topic=community&code='+code);
   const valid = data && Array.isArray(data.sources) && Array.isArray(data.groups)
     && data.groups.every(group=>group && Array.isArray(group.posts) && typeof group.label==='string');
@@ -80,7 +80,7 @@ export function CommunityBrief({code}:{code:string}) {
     {error && <div className="brief-feedback"><p role="alert">{postCount?'자료를 갱신하지 못했어요. 마지막 자료로 요약할 수 있어요.':'커뮤니티 자료를 불러오지 못했어요.'}</p><RetryButton label="커뮤니티" busy={loading} onClick={retry}/></div>}
     {loading && <p role="status" className="brief-loading">{data ? '자료를 새로 확인하고 있어요…' : '커뮤니티 자료를 모으고 있어요…'}</p>}
     {valid && <>
-      {postCount>0?<CommunityAnalysis key={code} code={code} disabled={loading}/>:!loading&&<div className="community-ai-empty">
+      {postCount>0?<CommunityAnalysis key={code} code={code} disabled={loading} trigger={trigger}/>:!loading&&<div className="community-ai-empty">
         {sources.length>0&&unavailable.length===sources.length?<><p role="alert">커뮤니티 자료에 연결하지 못했어요.</p><RetryButton label="커뮤니티" busy={loading} onClick={retry}/></>:<p>이 기업을 요약할 공개 글이 아직 없어요.</p>}
       </div>}
       <details className="community-source-scope"><summary><span>자료 출처 <small>{sources.filter(source=>source.available).length}곳 · {postCount}개 글</small></span><ChevronDown size={14}/></summary>

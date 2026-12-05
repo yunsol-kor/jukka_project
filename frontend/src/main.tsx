@@ -13,5 +13,6 @@ import './home.css';
 import './news-reading.css';
 import './analysis-reading.css';
 import './typography.css';
+import './usability.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><IdentityProvider client={supabase}><App /></IdentityProvider></React.StrictMode>);

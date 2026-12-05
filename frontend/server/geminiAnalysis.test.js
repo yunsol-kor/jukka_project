@@ -28,3 +28,5 @@ it('반복된 제공처 장애를 안전하게 알리고 무한 재시도하지 
  vi.stubEnv('GEMINI_API_KEY','test-secret');const fetcher=vi.fn(async()=>new Response('test-secret',{status:500}));vi.stubGlobal('fetch',fetcher);
  await expect(geminiAnalysis([])).rejects.toMatchObject({status:503,message:expect.stringContaining('일시적인 오류')});expect(fetcher).toHaveBeenCalledTimes(2);
 });
+
+it('후보 목록과 가격자료의 종목을 일치시켜 가격 누락으로 인한 탈락을 방지한다',async()=>{vi.stubEnv('GEMINI_API_KEY','test');const fetcher=vi.fn(async()=>Response.json({candidates:[{content:{parts:[{text:JSON.stringify({summary:'기사 요약',facts:[],scenarios:[],risks:[],schedule:[],companies:[],events:[]})}]}}]}));vi.stubGlobal('fetch',fetcher);await geminiAnalysis([{title:'삼성전자와 SK하이닉스 반도체 업황',url:'https://example.com'}],0,undefined,[{code:'000660',lastClose:100,asOf:'2026-12-05'}]);const payload=JSON.parse(fetcher.mock.calls[0][1].body),input=JSON.parse(payload.contents[0].parts[0].text);expect(input.companies.map(c=>c.code)).toEqual(['000660']);expect(payload.systemInstruction.parts[0].text).toContain('3~6개 후보');});

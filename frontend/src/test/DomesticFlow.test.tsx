@@ -17,8 +17,9 @@ it('빛과전자 검색, 뉴스, 업종 비교, 관심 저장과 다시 열기',
   await user.type(screen.getByRole('combobox',{name:'종목 검색'}),'빛과전자');
   await user.click(await screen.findByRole('option',{name:/빛과전자/}));
   expect(screen.getByRole('heading',{name:'빛과전자'})).toBeVisible();
-  await user.click(screen.getByRole('button',{name:'뉴스 분석'}));
-  await waitFor(()=>expect(document.querySelector('.market-news-card')).toBeInTheDocument(),{timeout:10000});
+  expect(screen.getByRole('region',{name:'종합 분석'})).toBeVisible();
+  await user.click(screen.getByText('자료 출처 · 뉴스·공시 원문'));
+  expect(await screen.findByRole('link',{name:'빛과전자 관련 보도'})).toBeVisible();
   expect(within(screen.getByRole('region',{name:'관련 회사'})).getAllByText(/동일 업종/)).toHaveLength(6);
   await user.click(screen.getByRole('button',{name:'관심 종목에 추가'}));
   view.unmount();render(<App/>);

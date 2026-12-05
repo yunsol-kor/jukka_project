@@ -67,12 +67,12 @@ it('Supabase에서 검증한 Google 계정으로 기존 주간 리포트 구독�
 
   const missing = response();
   await market(req,missing);
-  expect(missing.code).toBe(403);
+  expect(missing.code).toBe(401);
   expect(fetcher).not.toHaveBeenCalled();
 
   const invalid = response();
   await market({...req,headers:{...req.headers,authorization:'Bearer invalid'}},invalid);
-  expect(invalid.code).toBe(403);
+  expect(invalid.code).toBe(401);
   expect(fetcher).toHaveBeenCalledTimes(1);
 
   const valid = response();
@@ -80,7 +80,7 @@ it('Supabase에서 검증한 Google 계정으로 기존 주간 리포트 구독�
   expect(fetcher.mock.calls[1][0]).toBe(supabaseUrl+'auth/v1/user');
   expect(fetcher.mock.calls[1][1].headers).toEqual({authorization:'Bearer valid',apikey:'sb_publishable_test'});
   expect(JSON.parse(fetcher.mock.calls[2][1].body)).toEqual(['HSET','jukka:weekly','google-user','test@example.com']);
-  expect(valid.value).toEqual({subscribed:true});
+  expect(valid.value).toEqual({subscribed:true,available:true,email:'test@example.com'});
 });
 
 it('로컬 시세에 공공데이터포털 V2 응답을 사용하고 공개 핸들러에서는 키를 읽지 않는다', async () => {

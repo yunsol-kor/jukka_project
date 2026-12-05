@@ -1,124 +1,51 @@
-/* One type scale for market, company, saved stocks, and analysis screens. */
+/* Shared, deliberate type scale. Component layout lives in usability.css. */
 :root {
-  --font-ui:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
-  --type-body:15px;
-  --type-secondary:13px;
-  --type-label:14px;
-  --type-title:27px;
-  --type-section:20px;
-  --type-subtitle:17px;
-  --type-number:30px;
+  --font-ui: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --type-body: 14px;
+  --type-secondary: 12px;
+  --type-label: 13px;
+  --type-title: 25px;
+  --type-section: 18px;
+  --type-subtitle: 16px;
+  --type-number: 28px;
 }
-.simple-app {font-family:var(--font-ui);font-size:var(--type-body);font-weight:400;line-height:1.75;letter-spacing:-.025em;color:#293e31;}
-.simple-app :where(button,input,select,textarea,table,svg text) {font-family:var(--font-ui)!important;}
-.simple-app :where(h1,h2,h3,h4,strong,b) {font-family:var(--font-ui)!important;font-weight:600!important;}
-.simple-app :where(h1) {font-size:var(--type-title)!important;line-height:1.5;}
-.simple-app :where(h2) {font-size:var(--type-section)!important;line-height:1.55;}
-.simple-app :where(h3) {font-size:var(--type-subtitle)!important;line-height:1.6;}
-.simple-app :where(h4) {font-size:16px!important;line-height:1.65;}
-.simple-app :where(p,li,dd) {font-weight:400!important;}
-.simple-app :where(button) {font-weight:400;}
-.simple-app :where(button[aria-current=page],button[aria-pressed=true],button[aria-selected=true]) {font-weight:600;}
-.simple-app :where(.page-heading p,.investment-heading p,.desk-heading p,.market-picks-heading p,.page-intro p) {font-size:var(--type-body)!important;color:#607268;}
-.simple-app :where(.workspace-nav button,.ranking-tabs button,.desk-nav button,.analysis-period button,.primary-button) {font-size:var(--type-label)!important;font-weight:500!important;}
-.simple-app :where(.rank-table,.market-table) {font-size:var(--type-label);}
-.simple-app :where(.rank-table th,.market-table th) {font-size:var(--type-secondary)!important;font-weight:500!important;color:#687b6f;}
-.simple-app :where(.rank-table td,.market-table td) {font-size:var(--type-label)!important;}
-.simple-app :where(.headline-item>a,.stock-news-card h4,.news-candidate-reason,.community-card-reason,.news-impact li,.news-reading-facts li,.brief-items a) {font-size:var(--type-body)!important;line-height:1.85!important;}
-.simple-app :where(.headline-meta,.stock-news-card-meta,.news-reading-meta,.analysis-meta,.brief-meta,.brand-tagline) {font-size:var(--type-secondary)!important;font-weight:400;color:#6b7d70;}
-.simple-app :where(.news-reading-lead p,.community-takeaway p) {font-size:19px!important;font-weight:500!important;line-height:1.8!important;}
-.simple-app .simple-price>strong {font-size:var(--type-number);font-weight:600!important;}
-
-/* Investment analysis uses the same scale; only key values receive emphasis. */
-.investment-assessment {padding:24px;background:#fff;border:1px solid #dbe4de;box-shadow:none;}
-.investment-assessment .investment-eyebrow {font-size:var(--type-secondary);font-weight:500;}
-.investment-assessment .investment-action {font-size:var(--type-label);font-weight:500;min-height:42px;padding:9px 15px;}
-.investment-assessment .entry-verdict {padding:20px;border-left:3px solid #5e8b6a;background:#f1f6f2;}
-.investment-assessment .entry-verdict.caution {border-left-color:#ac8257;}
-.investment-assessment .entry-verdict.wait,.investment-assessment .entry-verdict.insufficient {border-left-color:#8396a6;}
-.investment-assessment .entry-verdict>span {font-size:var(--type-secondary);font-weight:500;}
-.simple-app .investment-assessment .entry-verdict h3 {font-size:22px!important;font-weight:600!important;line-height:1.65;max-width:none;}
-.investment-assessment .entry-verdict p {font-size:var(--type-body)!important;font-weight:400!important;line-height:1.85!important;color:#435c4b!important;}
-.investment-assessment .entry-position-simple {padding:23px 0;}
-.entry-period-badge {font-size:var(--type-secondary);font-weight:400;color:#63796b;}
-.entry-position-score {display:flex;align-items:center;justify-content:space-between;gap:16px;margin:18px 0 12px;padding:16px 18px;border:1px solid #e0e7e1;background:#f7f9f7;border-radius:10px;}
-.entry-position-score>div>span {display:block;font-size:var(--type-label);font-weight:400;color:#5c7363;}
-.entry-position-score>div>strong {display:block;font-size:var(--type-number);line-height:1.5;color:#2f523b;letter-spacing:-.7px;font-variant-numeric:tabular-nums;}
-.entry-position-score>div>strong>small {font-size:18px;font-weight:400;margin-left:3px;}
-.entry-position-label {font-size:var(--type-label);font-weight:500;padding:6px 10px;background:#edf2f5;color:#4f6d7f;border-radius:6px;white-space:nowrap;}
-.entry-position-label.low {background:#edf3fa;color:#4b6f94;}
-.entry-position-label.high {background:#fbf1e6;color:#927046;}
-.investment-assessment .entry-current-quote>strong {font-size:var(--type-number);font-weight:600!important;letter-spacing:-.8px;}
-.investment-assessment .entry-current-quote>strong>small {font-size:17px;font-weight:400;}
-.investment-assessment .entry-current-quote>span {font-size:var(--type-label);font-weight:400;}
-.investment-assessment .entry-position-simple>small {font-size:var(--type-secondary);color:#6b7e70;line-height:1.7;}
-.investment-assessment .entry-position-simple p {font-size:var(--type-body);font-weight:400;line-height:1.85;color:#49614f;}
-.entry-range-labels {font-size:var(--type-secondary);font-weight:400;}
-.entry-distance {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0;padding:14px 0;border-block:1px solid #e6ebe6;}
-.entry-distance dt {font-size:var(--type-secondary);font-weight:400;color:#657d6b;}
-.entry-distance dd {margin:5px 0 0;font-size:20px;font-weight:500!important;color:#3c5945;font-variant-numeric:tabular-nums;}
-.investment-key-reasons>section {background:none;border:0;padding:0;}
-.investment-key-reasons>section:last-child {background:none;border:0;}
-.investment-assessment .investment-key-reasons p {font-size:var(--type-body);font-weight:400;line-height:1.85;color:#40594a;}
-.investment-assessment .analysis-source-links a {font-size:var(--type-secondary);font-weight:400;}
-.investment-assessment .investment-checklist {padding:20px;border:1px solid #dfe7e0;background:#f6f8f5;}
-.investment-checklist>p,.investment-checklist li>p,.investment-checklist dd {font-size:var(--type-body);font-weight:400;line-height:1.85;}
-.investment-checklist dt {font-size:var(--type-secondary);font-weight:500;}
-.investment-assessment .investment-more>summary {font-size:var(--type-label);font-weight:500;}
-.investment-more p,.investment-more li {font-size:var(--type-body);font-weight:400;}
-.investment-assessment .investment-missing,.investment-assessment .analysis-meta {font-size:var(--type-secondary);font-weight:400;}
-
-/* Brand, page introductions, and prices retain their visual hierarchy. */
-.simple-app .simple-brand {font-size:32px;font-weight:800;letter-spacing:-1.6px;}
-.simple-app .simple-brand .brand-name {font-weight:800!important;}
-.simple-app .dashboard .page-heading h1 {font-size:34px!important;font-weight:600!important;letter-spacing:-1.3px;line-height:1.45;}
-.simple-app .company-identity h1 {font-size:32px!important;font-weight:600!important;letter-spacing:-.9px;}
-.simple-app .company-identity p {font-size:14px;}
-.simple-app .simple-price>strong {font-size:40px;line-height:1.35;}
-.simple-app .chart-price-readout>strong {font-size:34px;line-height:1.4;font-weight:600!important;}
-.simple-app .chart-price-readout>strong small {font-size:18px;font-weight:400;}
-.simple-app .chart-performance>span:first-child {font-size:18px;font-weight:500;}
-.simple-app .price-chart-readout {font-size:13px;}
-.simple-app .price-chart-periods button {font-size:14px;min-height:40px;}
-.simple-app .investment-assessment .entry-current-quote>strong {font-size:34px;}
-.simple-app .entry-position-score>div>strong {font-size:32px;}
-
-/* A full-size search field with the same typeface as the page. */
-.simple-app .simple-header .search-container {width:480px;max-width:480px;flex:1;min-width:0;}
-.simple-app .simple-header .search-container input {height:50px;font-size:16px;line-height:1.5;padding:0 46px 0 45px;border-radius:12px;border-color:#d3dfd6;}
-.simple-app .simple-header .search-container input::placeholder {font-size:16px;color:#728379;}
-.simple-app .simple-header .search-icon {top:50%;transform:translateY(-50%);left:15px;width:19px;height:19px;}
-.simple-app .simple-header .search-clear {top:50%;transform:translateY(-50%);right:4px;min-width:40px;min-height:40px;align-items:center;justify-content:center;}
-.simple-app .simple-header .search-results {top:calc(100% + 8px);}
-.simple-app .simple-header .search-results [role=option] {font-size:15px;min-height:54px;padding:11px 10px;}
-.simple-app .simple-header .search-results small {font-size:13px;}
-
-/* Price changes are key figures, rather than secondary captions. */
-.simple-app .price-up,.simple-app .change.up,.simple-app .quote-rise {color:#c33b3b;}
-.simple-app .price-down,.simple-app .change.down,.simple-app .quote-fall {color:#2f63b0;}
-.simple-app .simple-price .price-movement {gap:8px 14px;font-size:21px;line-height:1.5;}
-.simple-app .simple-price .price-movement>span,.simple-app .simple-price .change {font-size:21px;font-weight:600;line-height:1.5;}
-.simple-app .simple-price .change svg {width:19px;height:19px;}
-.simple-app .chart-performance>span:first-child {font-size:23px;font-weight:600;}
-.simple-app .chart-performance>span:first-child small {font-size:18px;font-weight:500;}
-.simple-app .chart-performance-baseline {font-size:13px;color:#64796c;}
-.simple-app .investment-assessment .entry-current-quote>span {font-size:19px;font-weight:600;}
-.simple-app .dashboard .change-cell {font-size:17px;font-weight:600;line-height:1.5;}
-.simple-app .rank-table .rank-move {font-size:15px;font-weight:600;}
+.simple-app { font-family:var(--font-ui); font-size:var(--type-body); font-weight:400; line-height:1.65; letter-spacing:-.02em; color:#253c30; }
+.simple-app :where(button,input,select,textarea,table,svg text) { font-family:var(--font-ui)!important; }
+.simple-app :where(h1,h2,h3,h4,strong,b) { font-family:var(--font-ui)!important; font-weight:600!important; }
+.simple-app :where(h1) { font-size:var(--type-title)!important; line-height:1.35; }
+.simple-app :where(h2) { font-size:var(--type-section)!important; line-height:1.45; }
+.simple-app :where(h3) { font-size:var(--type-subtitle)!important; line-height:1.5; }
+.simple-app :where(h4) { font-size:14px!important; line-height:1.55; }
+.simple-app :where(p,li) { line-height:1.7; }
+.simple-app :where(.page-heading p,.investment-heading p,.desk-heading p,.page-intro p) { font-size:14px!important; color:#5c7063; }
+.simple-app :where(.workspace-nav button,.ranking-tabs button,.desk-nav button,.analysis-period button,.primary-button) { font-size:13px!important; font-weight:500!important; }
+.simple-app :where(.headline-item>a,.stock-news-card h4,.news-candidate-reason,.community-card-reason,.news-impact li,.news-reading-facts li,.brief-items a) { font-size:14px!important; line-height:1.75!important; }
+.simple-app :where(.headline-meta,.stock-news-card-meta,.news-reading-meta,.analysis-meta,.brief-meta,.brand-tagline) { font-size:12px!important; color:#617568; }
+.simple-app .simple-brand { font-size:29px; font-weight:800; letter-spacing:-1.4px; }
+.simple-app .simple-brand .brand-name { font-weight:800!important; }
+.simple-app .simple-header .search-container { width:440px; max-width:480px; flex:1; min-width:0; }
+.simple-app .simple-header .search-container input { height:44px; font-size:14px; line-height:1.5; padding:0 42px; border-radius:10px; border-color:#d3dfd6; }
+.simple-app .simple-header .search-container input::placeholder { font-size:14px; color:#697f70; }
+.simple-app .simple-header .search-icon { top:50%; transform:translateY(-50%); left:14px; width:17px; height:17px; }
+.simple-app .simple-header .search-clear { top:50%; transform:translateY(-50%); right:3px; min-width:38px; min-height:38px; }
+.simple-app .simple-header .search-results { top:calc(100% + 6px); }
+.simple-app .simple-header .search-results [role=option] { font-size:14px; min-height:48px; padding:10px; }
+.simple-app .price-up,.simple-app .change.up,.simple-app .quote-rise { color:#c33b3b; }
+.simple-app .price-down,.simple-app .change.down,.simple-app .quote-fall { color:#2f63b0; }
+.simple-app .price-flat { color:#617568!important; }
+.simple-app .simple-price>strong,.simple-app .chart-price-readout>strong { font-size:var(--type-number); font-variant-numeric:tabular-nums; line-height:1.3; }
+.simple-app .chart-price-readout>strong small { font-size:14px; font-weight:400; }
+.simple-app .chart-performance>span:first-child { font-size:16px; }
+.simple-app .chart-performance>span:first-child small { font-size:13px; }
+.simple-app .chart-performance-baseline { font-size:12px; color:#617568; }
+.simple-app .price-chart-periods button { font-size:13px; min-height:38px; }
+.simple-app .rank-table th { font-size:12px!important; color:#617568; }
+.simple-app .rank-table td { font-size:14px!important; }
+.simple-app .dashboard .change-cell { font-size:14px; font-weight:600; }
+.simple-app .entry-current-quote>strong,.simple-app .entry-position-score strong { font-size:28px; }
 @media(max-width:720px) {
-  :root {--type-title:25px;--type-number:28px;}
-  .investment-assessment {padding:20px 16px;}
-  .simple-app .investment-assessment .entry-verdict h3 {font-size:20px!important;}
-  .entry-position-score {padding:14px;}
-  .simple-app .simple-brand {font-size:29px;}
-  .simple-app .dashboard .page-heading h1 {font-size:29px!important;}
-  .simple-app .company-identity h1 {font-size:28px!important;}
-  .simple-app .simple-price>strong {font-size:35px;}
-  .simple-app .chart-price-readout>strong {font-size:30px;}
-  .simple-app .simple-header .search-container {width:100%;max-width:none;}
-  .simple-app .simple-header .search-container input {height:46px;font-size:16px;}
-  .simple-app .simple-price .price-movement>span,.simple-app .simple-price .change {font-size:19px;}
-  .simple-app .chart-performance>span:first-child {font-size:21px;}
-  .simple-app .chart-performance>span:first-child small {font-size:16px;}
-  .simple-app .investment-assessment .entry-current-quote>span {font-size:17px;}
+  :root { --type-title:22px; --type-number:25px; }
+  .simple-app .simple-brand { font-size:25px; }
+  .simple-app .simple-header .search-container { max-width:none; }
+  .simple-app .simple-header .search-container input { height:42px; font-size:16px; }
 }

@@ -1,0 +1,8 @@
+import {render,screen} from '@testing-library/react';
+import {expect,it} from 'vitest';
+import {AnalystConsensus} from '../components/AnalystConsensus';
+import {StockAnalysisOverview} from '../components/StockAnalysisOverview';
+it('평균 점수의 의미와 실제 목표주가 차이를 그래프로 표시한다',()=>{render(<AnalystConsensus code="005930" consensus={{date:'2026-12-03',score:4,targetPrice:120000}} currentPrice={100000} priceAsOf="12.05 14:00"/>);expect(screen.getByText('매수 성향')).toBeVisible();expect(screen.getByRole('img',{name:/평균 투자의견 4.00점/})).toBeVisible();expect(screen.getByText('+20.0%')).toBeVisible();expect(screen.getByRole('img',{name:'현재가 대비 평균 목표주가 +20.0%'})).toBeVisible();expect(screen.getByText(/투자의견 기준: 2026-12-03/)).toBeVisible();});
+it('목표주가가 낮으면 음의 차이를 표시하고 수익률로 부르지 않는다',()=>{render(<AnalystConsensus code="005930" consensus={{date:null,score:2,targetPrice:80000}} currentPrice={100000}/>);expect(screen.getByText('매도 성향')).toBeVisible();expect(screen.getByText('-20.0%')).toBeVisible();expect(screen.getByRole('img',{name:'현재가 대비 평균 목표주가 -20.0%'})).toBeVisible();});
+it('미제공·범위 밖 점수와 가격을 그래프로 채우지 않는다',()=>{render(<AnalystConsensus code="005930" consensus={{date:null,score:7,targetPrice:null}} currentPrice={0}/>);expect(screen.queryByRole('img')).toBeNull();expect(screen.getByText('평균 투자의견 미제공')).toBeVisible();expect(document.body).not.toHaveTextContent('NaN');});
+it('분석 전 화면은 짧은 안내만 보여준다',()=>{render(<StockAnalysisOverview busy={false}/>);expect(screen.getByText('주가와 실적을 바탕으로 종목을 살펴보세요.')).toBeVisible();expect(screen.queryByText('결론 · 가격 위치 · 확인할 점')).toBeNull();expect(document.querySelector('.stock-intro-items')).toBeNull();});
