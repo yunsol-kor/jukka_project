@@ -1,0 +1,56 @@
+/* Make the interpretation as readable as the chart above it. */
+.simple-app .info-investors>.flow-inline-summary {
+  --flow-accent:#526d5c; --flow-wash:#f3f7f4;
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:18px 28px;
+  grid-column:1/-1; min-height:0; height:auto; margin:18px 0 0; padding:20px 22px;
+  border:1px solid #dce7df; border-left:3px solid var(--flow-accent); border-radius:12px;
+  background:var(--flow-wash); box-shadow:none;
+}
+.simple-app .info-investors>.flow-inline-summary[data-direction=sell] { --flow-accent:#426da6; --flow-wash:#f1f6fc; border-color:#dbe5f0; border-left-color:var(--flow-accent); }
+.simple-app .info-investors>.flow-inline-summary[data-direction=buy] { --flow-accent:#b26059; --flow-wash:#fcf5f3; border-color:#eddfdb; border-left-color:var(--flow-accent); }
+.simple-app .flow-summary-copy { min-width:0; }
+.simple-app .flow-summary-copy h4 { display:flex; align-items:center; gap:7px; font-size:13px; font-weight:650; color:var(--flow-accent); margin:0 0 8px; }
+.simple-app .flow-summary-copy>p { font-size:17px; line-height:1.75; font-weight:550; letter-spacing:-.4px; color:#304b3d; margin:0; word-break:keep-all; overflow-wrap:anywhere; }
+.simple-app .flow-summary-copy h4 { flex-wrap:wrap; }
+.simple-app .flow-analysis-label { margin-left:auto; padding:3px 7px; border-radius:5px; background:#ffffffb3; color:#708378; font-size:10px; font-weight:500; }
+.simple-app .flow-analysis-description { font-size:13px; line-height:1.9; color:#5a7163; margin-top:9px; }
+.simple-app .flow-analysis-evidence { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:7px; padding-top:14px; border-top:1px solid #9ab1a329; }
+.simple-app .flow-analysis-evidence>span { display:inline-block; padding:5px 8px; border:1px solid #dbe5df; border-radius:6px; background:#ffffffa8; font-size:11px; color:#657a6b; line-height:1.5; font-variant-numeric:tabular-nums; }
+.simple-app .flow-analysis-next { grid-column:1/-1; display:flex; align-items:flex-start; gap:8px; padding:12px 14px; border-radius:8px; background:#ffffffb3; color:#476550; }
+.simple-app .flow-analysis-next>svg { flex:none; margin-top:4px; }
+.simple-app .flow-analysis-next strong { font-size:12px; font-weight:650; }
+.simple-app .flow-analysis-next p { font-size:13px; line-height:1.8; margin:4px 0 0; color:#526c5c; }
+.simple-app .flow-analysis-facts { grid-column:1/-1; margin:0; font-size:11px; color:#6a7f70; }
+.simple-app .flow-analysis-facts summary { cursor:pointer; }
+.simple-app .flow-analysis-facts p { font-size:12px; line-height:1.8; margin:8px 0 0; }
+.simple-app .flow-inline-summary .flow-summary-total { display:flex; flex-direction:column; align-items:flex-end; gap:7px; margin:0; padding:2px 0 2px 24px; border-left:1px solid #9ab1a32b; }
+.simple-app .flow-summary-total>span { font-size:12px; font-weight:500; color:#657b6e; white-space:nowrap; }
+.simple-app .flow-inline-summary .flow-summary-total>strong { font-size:28px; line-height:1.2; font-weight:700; letter-spacing:-.8px; font-variant-numeric:tabular-nums; color:var(--flow-accent); margin:0; white-space:nowrap; }
+.simple-app .flow-summary-total>strong>span { font-size:14px; font-weight:500; letter-spacing:0; margin-left:4px; }
+.simple-app .info-investors>details { margin-top:14px; }
+.simple-app .info-investors>details>summary {
+  display:flex; align-items:center; justify-content:space-between; gap:12px; list-style:none;
+  min-height:46px; padding:11px 15px; border:1px solid #d8e4dc; border-radius:9px;
+  background:#fff; color:#375c45; font-size:13px; font-weight:600; cursor:pointer;
+  transition:background-color 180ms,border-color 180ms;
+}
+.simple-app .info-investors>details>summary::-webkit-details-marker { display:none; }
+.simple-app .info-investors>details>summary::after { content:''; display:block; width:7px; height:7px; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:rotate(45deg); transition:transform 220ms cubic-bezier(.22,1,.36,1); margin-right:3px; }
+.simple-app .info-investors>details>summary:hover { background:#f4f8f5; border-color:#b9cfc1; }
+.simple-app .info-investors>details>summary:focus-visible { outline:2px solid #39785a; outline-offset:3px; }
+.simple-app .info-investors>details[open]>summary { background:#eef5f0; border-color:#c4d8cb; }
+.simple-app .info-investors>details[open]>summary::after { transform:rotate(225deg); }
+.simple-app .info-investors>details>.table-scroll { margin-top:12px; }
+@media(max-width:1000px) {
+  .simple-app .info-investors>.flow-inline-summary { grid-template-columns:minmax(0,1fr); gap:16px; }
+  .simple-app .flow-inline-summary .flow-summary-total { flex-direction:row; justify-content:space-between; align-items:baseline; gap:12px; border-left:0; border-top:1px solid #9ab1a32b; padding:14px 0 0; }
+}
+@media(max-width:480px) {
+  .simple-app .info-investors>.flow-inline-summary { padding:17px 16px; }
+  .simple-app .flow-summary-copy>p { font-size:16px; }
+  .simple-app .flow-inline-summary .flow-summary-total>strong { font-size:25px; }
+  .simple-app .flow-summary-total>span { font-size:11px; white-space:normal; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .simple-app .info-investors>details>summary::after { transition:none; }
+}

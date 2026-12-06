@@ -6,7 +6,7 @@ const result={code:'005930',stance:'관망',summary:'가격과 실적을 더 확
 it('버튼으로 판단을 요청하고 이유·위험·추가 확인과 경고를 보여준다',async()=>{
  const fetcher=vi.spyOn(globalThis,'fetch').mockResolvedValue(Response.json(result));const user=userEvent.setup();render(<InvestmentAssessment code="005930"/>);
  expect(fetcher).not.toHaveBeenCalled();await user.click(screen.getByRole('button',{name:'투자 판단 보기'}));
- expect(await screen.findByText('관망')).toBeVisible();expect(screen.getByText(result.risks[0].text)).toBeVisible();expect(screen.getByText(/AI 해석입니다/)).toBeVisible();
+ expect(await screen.findByText('더 지켜보기')).toBeVisible();expect(screen.getByText(result.risks[0].text)).toBeVisible();expect(screen.getByText(/AI 해석입니다/)).toBeVisible();
  expect(screen.getAllByRole('link',{name:'근거 1: 실적 자료'})).toHaveLength(2);
  expect(fetcher).toHaveBeenCalledWith(expect.stringContaining('code=005930'),expect.objectContaining({method:'POST'}));
 });

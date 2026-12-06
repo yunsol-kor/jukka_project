@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {Sparkles,ChevronDown,CircleCheck,Eye,ShieldAlert,Clock3} from 'lucide-react';
 import {AnalysisMeta} from './AnalysisMeta';
+import {recommendationLabel} from '../lib/recommendationLabels';
 import type {CurrentQuote} from '../marketPrices';
 
 type Finding={text:string;sources:number[]};
@@ -35,7 +36,7 @@ export function InvestmentAssessment({code,currentQuote,quoteDelayed=false,trigg
     {error&&<p className="investment-error" role="alert">{error}</p>}
     {data&&(busy||error)&&<p className="analysis-update-note" role="status">이전 분석 결과예요. {busy?'새 자료로 갱신하고 있어요.':'갱신에 실패해 마지막 결과를 표시해요.'}</p>}
     {data&&tone&&<>
-      {data.entry?<EntryView entry={data.entry} currentQuote={currentQuote} quoteDelayed={quoteDelayed}/>:<div className={'investment-verdict '+tone.className}><span><tone.Icon size={21}/>{data.stance}</span><p>{data.summary}</p></div>}
+      {data.entry?<EntryView entry={data.entry} currentQuote={currentQuote} quoteDelayed={quoteDelayed}/>:<div className={'investment-verdict '+tone.className}><span><tone.Icon size={21}/>{recommendationLabel(data.stance)}</span><p>{data.summary}</p></div>}
       <div className="investment-key-reasons">
         <section><h3>긍정 요인</h3>{data.positives.length?data.positives.slice(0,2).map((row,i)=><p key={i}>{row.text}<FindingSources ids={row.sources} sources={data.sources}/></p>):<p>아직 충분한 근거가 없어요.</p>}</section>
         <section><h3>주의 요인</h3>{data.risks.length?data.risks.slice(0,2).map((row,i)=><p key={i}>{row.text}<FindingSources ids={row.sources} sources={data.sources}/></p>):<p>확인된 위험이 없다고 안전한 투자를 뜻하지는 않아요.</p>}</section>
@@ -46,7 +47,7 @@ export function InvestmentAssessment({code,currentQuote,quoteDelayed=false,trigg
       </section>
       {!!data.missing?.length&&<p className="investment-missing">확인 부족: {data.missing.join(' · ')}</p>}
       </details><details className="investment-more"><summary>상세 분석·수치·근거 보기<ChevronDown size={16}/></summary>
-        {data.entry&&<section><h3>기업 검토 의견 · {data.stance}</h3><p>{data.summary}</p></section>}
+        {data.entry&&<section><h3>기업 검토 의견 · {recommendationLabel(data.stance)}</h3><p>{data.summary}</p></section>}
         {data.entry&&<EntryDetails entry={data.entry}/>}
         <section><h3>분석에 사용한 원문</h3><ol>{data.sources.map((source,i)=><li key={source.url+i}><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a>{source.date&&<small>{source.date}</small>}</li>)}</ol><p>실적과 뉴스·공시 제목·발췌 기준 · {data.horizon} 기업 검토 의견</p></section>
       </details>
@@ -69,7 +70,7 @@ function EntryView({entry,currentQuote,quoteDelayed}:{entry:Entry;currentQuote?:
   const fromLow=price&&displayedPrice!==undefined?(displayedPrice/price.rangeLow-1)*100:null;
   const fromHigh=price&&displayedPrice!==undefined?(displayedPrice/price.rangeHigh-1)*100:null;
   return <section className="entry-assessment" aria-label="지금 진입 검토">
-    <div className={'investment-verdict entry-verdict '+entry.tone}><span><Icon size={18}/>{entry.label}</span><h3>{entryTitles[entry.label]||entry.headline}</h3><p>{entry.reason}</p></div>
+    <div className={'investment-verdict entry-verdict '+entry.tone}><span><Icon size={18}/>{recommendationLabel(entry.label)}</span><h3>{entryTitles[entry.label]||entry.headline}</h3><p>{entry.reason}</p></div>
     {(price||quote)&&<div className="entry-position-simple" aria-label="현재 가격 위치">
       <div className="entry-position-heading"><h3>{quote?'현재가':'확인된 종가'}</h3><span className="entry-period-badge">최근 {price?.sessions??30}거래일 기준</span></div>
       <div className="entry-current-quote"><strong>{(quote?.price??price!.lastClose).toLocaleString('ko-KR')}<small>원</small></strong>{quote&&Number.isFinite(quote.change)&&Number.isFinite(quote.difference)&&<span className={quote.difference>0?'quote-rise':quote.difference<0?'quote-fall':'quote-flat'}>전일 대비 {quote.difference>0?'+':''}{quote.difference.toLocaleString('ko-KR')}원 ({signed(quote.change)})</span>}</div>

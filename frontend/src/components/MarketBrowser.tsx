@@ -1,4 +1,5 @@
 import {HomeMarketHero} from './HomeMarketHero';
+import {useSlidingIndicator} from './InterfaceMotion';
 import {ChangeMagnitude} from './InvestmentVisuals';
 import {useMonthlyReference} from '../useMonthlyReference';
 import {useState} from 'react';
@@ -19,6 +20,7 @@ const signed=(value:number)=>(value>=0?'+':'')+value.toFixed(2)+'%';
 
 export function MarketBrowser({onSelect,onNews,onPicks}:{onSelect:(c:Company)=>void;onNews?:()=>void;onPicks?:()=>void;mode?:'directory'|'ranking'}){
  const [metric,setMetric]=useState<Metric>('up');
+ const tabsRef=useSlidingIndicator<HTMLDivElement>(metric,'button[aria-pressed="true"]');
  const [market,setMarket]=useState('ALL');
  const [limit,setLimit]=useState(20);
  const [attempt,retry]=useState(0);
@@ -38,7 +40,7 @@ export function MarketBrowser({onSelect,onNews,onPicks}:{onSelect:(c:Company)=>v
    <div className="ranking-card">
     <div className="card-heading"><div><BarChart3 size={19}/><h2>국내 시장 순위</h2></div><span className="ranking-update"><Activity size={13} aria-hidden="true"/>1분마다 갱신</span></div>
     <div className="ranking-toolbar">
-     <div className="ranking-tabs">{(Object.keys(metrics) as Metric[]).map(key=>{const Icon=metricIcons[key];return <button key={key} aria-pressed={metric===key} onClick={()=>{setMetric(key);setLimit(20)}}><Icon size={15} aria-hidden="true"/>{metrics[key]}</button>;})}</div>
+     <div className="ranking-tabs motion-tabs" ref={tabsRef}><span className="motion-tab-indicator" aria-hidden="true"/>{(Object.keys(metrics) as Metric[]).map(key=>{const Icon=metricIcons[key];return <button key={key} aria-pressed={metric===key} onClick={()=>{setMetric(key);setLimit(20)}}><Icon size={15} aria-hidden="true"/>{metrics[key]}</button>;})}</div>
      <label className="market-select"><select aria-label="시장" value={market} onChange={event=>{setMarket(event.target.value);setLimit(20)}}><option value="ALL">전체 시장</option><option>KOSPI</option><option>KOSDAQ</option></select><ChevronDown size={13}/></label>
     </div>
     {failed&&<div className="feedback error" role="alert">시장 정보를 갱신하지 못했어요. <button onClick={()=>retry(n=>n+1)}>다시 조회</button></div>}

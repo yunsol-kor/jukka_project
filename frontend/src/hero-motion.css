@@ -1,0 +1,77 @@
+/* Opening choreography, followed by a slow ambient motion independent of quotes. */
+.simple-app .home-market-hero {
+  --hero-ease:cubic-bezier(.22,1,.36,1);
+  animation:hero-canvas-reveal 800ms var(--hero-ease) backwards;
+  background:linear-gradient(115deg,#eaf3ed 0%,#f5f9f4 48%,#edf4ee 100%);
+}
+.simple-app .home-market-hero::before {
+  animation:hero-orbit-drift 20s ease-in-out infinite alternate;
+  opacity:.75;
+}
+.home-hero-atmosphere { position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none; border-radius:inherit; }
+.home-hero-glow { position:absolute; display:block; width:65%; height:180%; border-radius:50%; pointer-events:none; }
+.home-hero-glow-mint {
+  left:25%; top:-65%;
+  background:radial-gradient(ellipse,#a1d9b94d 0%,#c5e7d22e 38%,transparent 68%);
+  animation:hero-mint-drift 16s ease-in-out infinite alternate;
+}
+.home-hero-glow-gold {
+  right:-25%; bottom:-105%;
+  background:radial-gradient(ellipse,#e2d4a34a 0%,#e7e3c52b 36%,transparent 68%);
+  animation:hero-gold-drift 19s ease-in-out -6s infinite alternate;
+}
+.home-hero-contours { position:absolute; inset:0; width:100%; height:100%; stroke:#83b69b; stroke-width:.7; opacity:.13; animation:hero-contour-drift 18s ease-in-out infinite alternate; }
+.simple-app .home-hero-eyebrow { animation:hero-copy-reveal 700ms var(--hero-ease) 80ms backwards; }
+.simple-app .home-hero-copy h1 { animation:hero-title-reveal 1000ms var(--hero-ease) 140ms backwards; }
+.simple-app .home-hero-copy>p { animation:hero-copy-reveal 850ms var(--hero-ease) 260ms backwards; }
+.simple-app .home-hero-actions { animation:hero-copy-reveal 850ms var(--hero-ease) 360ms backwards; }
+.simple-app .home-hero-date { animation:hero-copy-reveal 850ms var(--hero-ease) 440ms backwards; }
+.simple-app .home-market-visual-heading { animation:hero-copy-reveal 850ms var(--hero-ease) 220ms backwards; }
+.simple-app .home-index-card {
+  --hero-card-delay:240ms;
+  animation:hero-card-reveal 1100ms var(--hero-ease) var(--hero-card-delay) backwards,
+    hero-card-drift 8s ease-in-out 1400ms infinite;
+  box-shadow:0 8px 24px #31563808,inset 0 1px 0 #fff;
+}
+.simple-app .home-index-card:nth-child(2) { --hero-card-delay:390ms; animation-delay:var(--hero-card-delay),2400ms; animation-duration:1100ms,9s; }
+.simple-app .home-index-value { animation:hero-copy-reveal 800ms var(--hero-ease) 480ms backwards; }
+.simple-app .home-index-card:nth-child(2) .home-index-value { animation-delay:620ms; }
+.simple-app .home-index-chart { animation:hero-chart-reveal 1200ms var(--hero-ease) 350ms backwards; }
+.simple-app .home-index-card:nth-child(2) .home-index-chart { animation-delay:500ms; }
+.simple-app .home-index-chart .market-index-line { animation:hero-line-ink 1000ms var(--hero-ease) 450ms backwards; }
+.simple-app .home-index-card:nth-child(2) .market-index-line { animation-delay:600ms; }
+.simple-app .home-market-source { animation:hero-copy-reveal 800ms var(--hero-ease) 620ms backwards; }
+.simple-app .home-market-source .home-hero-motion-toggle { display:grid; place-items:center; width:26px; height:26px; min-height:26px; padding:0; border-color:transparent; background:transparent; color:#7c9887; border-radius:50%; }
+.simple-app .home-market-source .home-hero-motion-toggle:hover { background:#ffffffb3; border-color:#dce7de; }
+.simple-app .home-market-hero[data-motion=paused] .home-hero-glow,
+.simple-app .home-market-hero[data-motion=paused] .home-hero-contours,
+.simple-app .home-market-hero[data-motion=paused]::before { animation-play-state:paused; }
+/* Keep cards still while their chart or controls are being used. */
+.simple-app .home-market-visual:hover .home-index-card,
+.simple-app .home-market-visual:focus-within .home-index-card { animation-play-state:running,paused; }
+.simple-app .home-market-hero[data-motion=paused] .home-index-card { animation-play-state:running,paused; }
+
+@keyframes hero-canvas-reveal { from { opacity:0; transform:translateY(12px) scale(.992); } to { opacity:1; transform:none; } }
+@keyframes hero-copy-reveal { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+@keyframes hero-title-reveal { from { opacity:0; transform:translateY(18px); filter:blur(3px); } to { opacity:1; transform:none; filter:blur(0); } }
+@keyframes hero-card-reveal { from { opacity:0; transform:translateY(26px) scale(.96) rotate(1.5deg); } to { opacity:1; transform:none; } }
+@keyframes hero-card-drift { 0%,100% { translate:0 0; } 50% { translate:0 -4px; } }
+@keyframes hero-chart-reveal { from { clip-path:inset(-8% 100% -8% 0); opacity:.4; } to { clip-path:inset(-8% 0 -8% 0); opacity:1; } }
+@keyframes hero-line-ink { from { opacity:.2; } to { opacity:1; } }
+@keyframes hero-mint-drift { from { transform:translate(-8%,0) scale(.95); opacity:.55; } to { transform:translate(23%,19%) scale(1.15); opacity:1; } }
+@keyframes hero-gold-drift { from { transform:translate(0,0) scale(1); opacity:.65; } to { transform:translate(-28%,-12%) scale(1.16); opacity:1; } }
+@keyframes hero-orbit-drift { from { transform:translate(0,0) rotate(-12deg) scale(.95); } to { transform:translate(-35px,24px) rotate(18deg) scale(1.1); } }
+@keyframes hero-contour-drift { from { transform:translate(0,0) scale(1); } to { transform:translate(-18px,9px) scale(1.045); } }
+
+@media(max-width:800px) {
+  .simple-app .home-index-card { animation-duration:900ms,9s; }
+  .simple-app .home-index-card:nth-child(2) { animation-duration:900ms,10s; }
+  .home-hero-glow { width:100%; }
+  @keyframes hero-card-drift { 0%,100% { translate:0 0; } 50% { translate:0 -2px; } }
+}
+@media(prefers-reduced-motion:reduce) {
+  .simple-app .home-market-hero,
+  .simple-app .home-market-hero *,
+  .simple-app .home-market-hero::before { animation:none!important; translate:none; }
+  .simple-app .home-market-source .home-hero-motion-toggle { display:none; }
+}

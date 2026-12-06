@@ -4,6 +4,7 @@ import App from './App';
 import './styles.css';
 import { IdentityProvider } from './account';
 import { supabase,supabaseConfigurationError } from './lib/supabase';
+import {LegalPage,legalPageFromPath} from './components/LegalPages';
 import './workspace.css';
 import './ui.css';
 import './dashboard.css';
@@ -15,6 +16,13 @@ import './analysis-reading.css';
 import './typography.css';
 import './usability.css';
 
-ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><IdentityProvider client={supabase} configurationError={supabaseConfigurationError}><App /></IdentityProvider></React.StrictMode>);
+const legalPage=legalPageFromPath(location.pathname);
+ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode>{legalPage?<LegalPage kind={legalPage}/>:<IdentityProvider client={supabase} configurationError={supabaseConfigurationError}><App /></IdentityProvider>}</React.StrictMode>);
 
 import './request-refinements.css';
+import './hero-motion.css';
+import './interface-motion.css';
+import './flow-summary.css';
+import './revenue-composition.css';
+import './site-notices.css';
+import './responsive.css';

@@ -1,4 +1,5 @@
 import {BarChart3,ChevronDown,CircleCheck,CircleHelp,Eye,FileText,Flag,ShieldAlert,TrendingUp} from 'lucide-react';
+import {recommendationLabel} from '../lib/recommendationLabels';
 export type AnalysisSource={title:string;url:string;date?:string;source?:string};
 export type AnalysisFinding={text:string;sources:number[]};
 type PriceContext={asOf:string;lastClose:number;sessions?:number;rangeLow:number;rangeHigh:number;change20Sessions?:number;deviation20Sessions?:number};
@@ -8,7 +9,7 @@ function Sources({ids,rows}:{ids:number[];rows:AnalysisSource[]}){return <span c
 const percent=(value:number)=>(value>0?'+':'')+value.toFixed(1)+'%';
 export function StockAnalysisOverview({data,busy}:{data?:StockAssessment;busy:boolean}){
  if(!data)return <div className="stock-analysis-intro" aria-label="종목 분석 시작"><span className="stock-intro-icon"><BarChart3 size={24} aria-hidden="true"/></span><p>{busy?'뉴스와 실적을 살펴보고 있어요.':'주가와 실적을 바탕으로 종목을 살펴보세요.'}</p></div>;
- const entry=data.entry,label=entry?.label||data.stance;
+ const entry=data.entry,label=recommendationLabel(entry?.label||data.stance);
  const tone=entry?.tone||({관망:'wait',주의:'caution','판단 보류':'insufficient','검토 가능':'consider'}[data.stance]||'wait');
  const Icon=tone==='consider'?CircleCheck:tone==='caution'?ShieldAlert:tone==='insufficient'?CircleHelp:Eye;
  const price=entry?.price;

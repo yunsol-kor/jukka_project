@@ -1,0 +1,117 @@
+/* Keep layout adaptation in one final layer, including intermediate window widths. */
+.simple-app,.simple-app .workspace-grid,.simple-app .simple-main { min-width:0; max-width:100%; }
+.simple-app :is(.company-side-details,.company-detail-grid,.company-info-grid,.analysis-launch-grid,.stock-key-cards,.news-reading-grid) { min-width:0; }
+.simple-app :is(.table-scroll,.rank-table-wrap,.chart-scroll) { max-width:100%; min-width:0; overscroll-behavior-x:contain; }
+.simple-app .table-scroll { overflow-x:auto; }
+.simple-app .company-section-nav { top:calc(var(--app-header-height,84px) + 8px); max-width:100%; }
+.simple-app :is(#price-overview,#company-analysis,#investment-info) { scroll-margin-top:calc(var(--app-header-height,84px) + 78px); }
+.simple-app :is(.page-heading,.picks-results-heading,.picks-page-heading,.market-news-heading) { min-width:0; flex-wrap:wrap; }
+.simple-app :is(.page-heading,.picks-results-heading,.picks-page-heading,.market-news-heading)>* { min-width:0; max-width:100%; }
+.simple-app :is(.flow-analysis-description,.flow-analysis-next p,.business-introduction,.stock-key-text) { overflow-wrap:anywhere; }
+.workspace-dialog { max-width:calc(100vw - 32px); max-height:calc(100dvh - 32px); }
+
+@media(max-width:1100px) {
+  .simple-app .simple-header-inner { gap:12px; padding-inline:24px; }
+  .simple-app .brand-tagline { display:none; }
+  .simple-app .simple-header .search-container { flex:1; min-width:140px; max-width:none; width:auto; }
+  .simple-app .account-entry { padding-inline:10px; }
+  .simple-app .simple-main { padding-inline:24px; }
+  .simple-app .workspace-sidebar-inner { padding-inline:24px; }
+}
+@media(max-width:900px) {
+  .simple-app .company-page .company-detail-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:24px; }
+  .simple-app .company-page .company-detail-grid>.company-chart { grid-area:auto; padding:0; border:0; min-height:0; }
+  .simple-app .company-page .company-detail-grid>.company-side-details { grid-area:auto; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
+  .simple-app .company-page .company-detail-grid>.unified-analysis { grid-column:1/-1; }
+  .simple-app .picks-filter { width:100%; }
+  .simple-app .news-analysis-result { padding:20px; }
+}
+@media(max-width:760px) {
+  .simple-app .simple-header-inner { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px; padding:12px 18px; min-height:0; }
+  .simple-app .simple-header .simple-brand { grid-column:1; grid-row:1; justify-self:start; font-size:25px; }
+  .simple-app .brand-symbol { width:36px; height:36px; }
+  .simple-app .simple-header .account-entry:has(.lucide-user-round) { display:none; }
+  .simple-app .simple-header .account-entry:has(.lucide-settings-2) { grid-column:2; grid-row:1; max-width:none; min-height:40px; height:40px; padding:0 12px; font-size:12px; }
+  .simple-app .simple-header .search-container { grid-column:1/-1; grid-row:2; width:100%; max-width:none; min-width:0; margin:0; }
+  .simple-app .simple-header .search-container input { height:42px; font-size:16px; padding-left:38px; padding-right:34px; border-radius:10px; }
+  .simple-app .simple-header .search-icon { top:13px; left:13px; width:17px; height:17px; }
+  .simple-app .simple-header .search-results { left:0; right:0; width:100%; max-width:100%; min-width:0; max-height: min(52dvh,380px); overflow:auto; }
+  .simple-app .search-results [role=option] { min-height:50px; }
+  .simple-app .workspace-sidebar-inner { padding-inline:14px; }
+  .simple-app .workspace-nav { display:flex; width:100%; min-height:48px; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; gap:6px; }
+  .simple-app .workspace-nav::-webkit-scrollbar { display:none; }
+  .simple-app .workspace-nav>button { flex:none; min-height:48px; padding:12px 9px; font-size:12px; white-space:nowrap; }
+  .simple-app .simple-main { width:100%; padding:22px 18px 36px; }
+  .simple-app .company-info-grid { grid-template-columns:minmax(0,1fr); }
+  .simple-app .company-info-grid>section { grid-column:1/-1; }
+  .simple-app .simple-company-top { align-items:flex-start; gap:12px; }
+  .simple-app .company-identity { gap:10px; }
+  .simple-app .company-identity h1 { font-size:23px; overflow-wrap:anywhere; }
+  .simple-app .company-identity .company-logo-large { width:44px; height:44px; flex-basis:44px; }
+  .simple-app .simple-price { flex-wrap:wrap; }
+  .simple-app .company-section-nav { gap:4px; padding:5px; overflow-x:auto; scrollbar-width:none; }
+  .simple-app .company-section-nav a { flex:1; min-width:max-content; min-height:42px; padding:8px 9px; font-size:12px; }
+  .simple-app .analysis-launch-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  .simple-app .analysis-launch-card { min-width:0; padding:12px 8px; }
+  .simple-app .analysis-launch-choice strong { font-size:12px; overflow-wrap:anywhere; }
+  .simple-app .analysis-launch-choice small { font-size:10px; }
+  .simple-app .analysis-launch-run { width:100%; min-height:42px; padding:8px 5px; font-size:10px; gap:3px; }
+  .simple-app .analysis-launch-run svg { width:12px; height:12px; }
+  .simple-app .flow-summary-copy>p { font-size:16px; }
+  .simple-app .flow-analysis-evidence>span { max-width:100%; white-space:normal; }
+  .simple-app .flow-analysis-evidence { gap:6px; }
+  .simple-app .home-index-periods button { min-height:36px; }
+  .simple-app .price-chart-periods { display:flex; flex-wrap:wrap; gap:4px; }
+  .simple-app .price-chart-periods button { min-height:40px; }
+  .simple-app .picks-filter { gap:5px; padding:5px; }
+  .simple-app .picks-filter-option>button { min-height:40px; padding:7px 9px; font-size:12px; }
+}
+@media(max-width:600px) {
+  .simple-app .company-page .company-detail-grid>.company-side-details { grid-template-columns:minmax(0,1fr); }
+  .simple-app .simple-company-top .primary-button { min-height:40px; padding:8px 10px; font-size:11px; }
+  .simple-app .simple-company-top .company-identity { flex:1; }
+  .simple-app .simple-related-list { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .simple-app .rank-table { width:100%; table-layout:fixed; min-width:0; }
+  .simple-app .rank-company { gap:8px; }
+  .simple-app .rank-company strong { font-size:13px; }
+  .simple-app .rank-company .company-logo { width:30px; height:30px; flex-basis:30px; border-radius:8px; }
+  .simple-app .ranking-tabs { width:100%; flex-wrap:nowrap; }
+  .simple-app .dashboard .ranking-tabs>button { flex:1; min-width:0; min-height:40px; padding:7px 5px; gap:4px; font-size:11px; }
+  .simple-app .ranking-toolbar { gap:12px; padding:14px; }
+  .simple-app .ranking-toolbar .market-select { margin-left:auto; }
+  .simple-app .flow-chart-rows>div { grid-template-columns:62px minmax(24px,1fr) 82px; gap:5px; }
+  .simple-app .flow-chart-rows dd { font-size:13px; }
+  .simple-app .flow-actor-icon { width:23px; height:23px; }
+  .simple-app .flow-actor-icon svg { width:15px; height:15px; }
+  .simple-app .flow-inline-summary .flow-summary-total { flex-wrap:wrap; }
+  .simple-app .news-reading-grid,.simple-app .news-candidate-grid { grid-template-columns:minmax(0,1fr); }
+  .simple-app .news-analysis-result { padding:18px 14px; }
+  .workspace-dialog.account-dialog { padding:20px; border-radius:18px; }
+  .account-dialog .profile-sheet { gap:20px; }
+  .profile-sheet .weekly-settings { padding:16px; }
+}
+@media(max-width:400px) {
+  .simple-app .simple-main { padding-inline:12px; }
+  .simple-app .simple-header-inner { padding-inline:14px; }
+  .simple-app .home-market-hero { padding:16px; }
+  .simple-app .home-index-cards { gap:8px; }
+  .simple-app .home-index-card { padding:11px 10px 9px; }
+  .simple-app .home-index-value { flex-direction:column; align-items:flex-start; min-height:52px; gap:2px; }
+  .simple-app .home-index-value strong { font-size:22px; }
+  .simple-app .home-index-value>span { font-size:10px; }
+  .simple-app .home-index-chart svg { height:42px; }
+  .simple-app .analysis-launch-grid { grid-template-columns:minmax(0,1fr); }
+  .simple-app .analysis-launch-card { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px; padding:13px; }
+  .simple-app .analysis-launch-choice { display:grid; grid-template-columns:32px minmax(0,1fr); gap:3px 10px; text-align:left; align-items:center; }
+  .simple-app .analysis-launch-choice>span { grid-row:1/3; width:32px; height:32px; margin:0; }
+  .simple-app .analysis-launch-choice>strong,.simple-app .analysis-launch-choice>small { margin:0; }
+  .simple-app .analysis-launch-run { width:auto; padding:8px 10px; margin:0; }
+  .simple-app .flow-analysis-label { margin-left:0; }
+  .simple-app .flow-inline-summary .flow-summary-total>strong { font-size:24px; }
+  .simple-app .company-identity h1 { font-size:21px; }
+}
+@media(max-height:500px) and (max-width:1000px) {
+  .simple-app .simple-header { position:relative; }
+  .simple-app .company-section-nav { top:6px; }
+  .simple-app :is(#price-overview,#company-analysis,#investment-info) { scroll-margin-top:64px; }
+}

@@ -16,6 +16,12 @@ Vercel의 Root Directory는 `frontend`, Build Command는 `npm run build`, Output
 
 ## 외부 서비스 연결
 
+### 서비스 안내 페이지
+
+모든 화면 하단에서 `/terms`(이용약관), `/privacy`(개인정보처리방침), `/sources`(데이터 출처)를 열 수 있습니다. 문의 주소 등 공통 표시는 `frontend/src/serviceInfo.ts`에서 관리합니다. Vercel에는 세 주소의 SPA rewrite가 포함됩니다.
+
+개인정보처리방침은 현재 구현을 바탕으로 작성한 초안입니다. 공개 전 실제 Supabase·Vercel의 처리 위치, 국외 이전의 상세 항목과 접속기록·백업 보유기간, 개인정보 문의 담당 정보를 실제 운영 설정·계약과 대조해 확정해야 합니다. 선택형 이메일 발송을 활성화하면 Redis·메일 제공업체의 처리 내역과 보유기간도 함께 반영합니다.
+
 `frontend/.env.example`을 로컬에서는 `.env.local`로 복사하고, 배포 환경에서는 기존 Vercel 프로젝트에 해당 변수를 설정합니다. `VITE_SUPABASE_URL`과 `VITE_SUPABASE_PUBLISHABLE_KEY`는 브라우저에서 사용합니다. 다른 키는 서버에서 읽습니다.
 
 | 기능 | 설정과 동작 |
