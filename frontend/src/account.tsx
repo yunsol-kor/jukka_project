@@ -2,7 +2,7 @@ import {authErrorMessage} from './lib/authConfig';
 import {WeeklyReport} from './components/WeeklyReport';
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
-import { ArrowRight, Sparkles, ChartNoAxesCombined, UserRound, Settings2 } from 'lucide-react';
+import { ArrowRight, Sparkles, ChartNoAxesCombined, UserRound, Settings2, LogOut } from 'lucide-react';
 import { Modal } from './components/Modal';
 type Account = {enabled:boolean; loading?: boolean; shared:boolean; mail:boolean; user: {id?:string; name:string; email:string} | null};
 type Identity = Account & {
@@ -112,11 +112,14 @@ export function AccountMenu() {
     <button className="account-entry" onClick={() => setOpen(true)}><UserRound size={16}/><span>{user?.name || '로그인'}</span></button>
     <button className="account-entry" onClick={()=>setOpen(true)}><Settings2 size={16} aria-hidden="true"/>내 정보</button>
     {open && <Modal onClose={close} className={'account-dialog '+(!user?'login-dialog':'')} title={user ? '내 정보' : '주까에 로그인'} icon={!user && <span className="login-wordmark" aria-hidden="true"><ChartNoAxesCombined size={20}/></span>}>
-      <div className="login-sheet">
+      <div className={user ? 'profile-sheet' : 'login-sheet'}>
         {user ? <>
-          <div className="account-avatar" aria-hidden="true"><UserRound size={28}/></div>
-          <p className="account-name">{user.name}</p><p>{user.email}</p>
-          <WeeklyReport key={user.email}/><button className="account-secondary" disabled={busy} onClick={logout}>로그아웃</button>
+          <div className="account-profile">
+            <div className="account-avatar" aria-hidden="true"><UserRound size={25}/></div>
+            <div className="account-profile-details"><p className="account-name">{user.name}</p><p className="account-email">{user.email}</p><span className="account-provider">Google 계정으로 로그인됨</span></div>
+          </div>
+          <WeeklyReport key={user.email}/>
+          <div className="account-footer"><button className="account-logout" disabled={busy} onClick={logout}><LogOut size={16}/>{busy ? '로그아웃 중…' : '로그아웃'}</button></div>
         </> : <>
           <div className="login-visual" aria-hidden="true">
             <div className="login-visual-orbit"/>
