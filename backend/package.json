@@ -1,0 +1,28 @@
+{
+  "name": "jukka-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev": "node server/dev-server.mjs",
+    "start": "node server/dev-server.mjs",
+    "build": "node scripts/check.mjs",
+    "test": "vitest run --configLoader runner",
+    "test:rls": "node scripts/verify-rls.mjs",
+    "test:rls:hosted": "node --env-file-if-exists=.env scripts/verify-hosted-rls.mjs",
+    "seed:generate": "node scripts/generate-seed.mjs",
+    "catalog:refresh": "node scripts/refresh-domestic.mjs"
+  },
+  "dependencies": {
+    "parse5": "7.3.0",
+    "@supabase/supabase-js": "^2.57.4"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.0",
+    "typescript": "~5.8.3",
+    "@electric-sql/pglite": "^0.6.1"
+  }
+}

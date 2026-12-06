@@ -1,0 +1,14 @@
+import './load-local-env.mjs';
+import {createServer} from 'node:http';
+import {createHttpApp} from './http-app.js';
+import {handleStocks} from '../api/stocks.js';
+import market from '../api/market.js';
+import overseas from '../api/overseas.js';
+import account from '../api/account.js';
+import subscription from '../api/subscription.js';
+import weekly from '../api/weekly.js';
+import health from '../api/health.js';
+const host=process.env.HOST||'127.0.0.1';
+const local=['localhost','127.0.0.1','::1'].includes(host);
+const routes=new Map([['/api/stocks',(req,res)=>handleStocks(req,res,local?process.env.DATA_GO_KR_SERVICE_KEY:undefined)],['/api/market',market],['/api/overseas',overseas],['/api/account',account],['/api/subscription',subscription],['/api/weekly',weekly],['/api/health',health]]);
+createServer(createHttpApp(routes)).listen(Number(process.env.PORT)||3001,host,()=>console.log('Jukka server: http://'+host+':'+(process.env.PORT||3001)));

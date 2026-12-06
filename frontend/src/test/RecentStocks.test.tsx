@@ -13,7 +13,7 @@ it('관심종목에서 최근 방문 순서로 5개를 복원하고 현재 상�
   await user.click(screen.getByRole('button', { name: '관심 종목 보기' }));
   const recent = screen.getByRole('region', { name: '최근 본 종목' });
   expect(within(recent).getAllByRole('listitem')).toHaveLength(5);
-  expect(within(recent).getAllByRole('button', { name: /다시 보기/ }).map(button => button.textContent))
+  expect(within(recent).getAllByRole('button', { name: /다시 보기/ }).map(button => button.querySelector(':scope > span:not(.company-logo)')?.textContent))
     .toEqual(rows.slice(0,5).map(row => row.name + row.code + ' · ' + row.market));
   await user.click(within(recent).getByRole('button', { name: rows[0].name + ' 관심종목에 추가' }));
   expect(JSON.parse(localStorage.getItem('jukka-watchlist')!)).toEqual([rows[0].code]);

@@ -1,4 +1,4 @@
-import rows from './domestic.json';
+import rows from '../../shared/domestic.json';
 import {stocks,type Stock} from './data';
 export type Company=Pick<Stock,'code'|'name'|'initial'|'color'|'sector'> & {mic?:string};
 export const directory=rows.map(row=>({...row,mic:row.market==='KOSDAQ'?'XKOS':'XKRX'}));

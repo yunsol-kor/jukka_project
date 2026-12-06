@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react';
 import {ChevronDown,RefreshCw} from 'lucide-react';
-import type {DiscussionPost} from '../../shared/communityQuestions.js';
+import type {DiscussionPost} from '../../../shared/communityQuestions.js';
 import {CommunityAnalysis,FurtherResearch} from './CommunityAnalysis';
 
 type Item = {title:string; url:string; date?:string; publisher?:string};
