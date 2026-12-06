@@ -1,0 +1,7 @@
+.simple-app .company-info-grid .metric-one-line { display:grid; gap:6px; min-width:0; padding:14px 15px; margin:0 0 16px; border:1px solid #e0ebe3; border-left:3px solid #81a48b; border-radius:10px; background:#f2f7f3; color:#3d6049; font-size:14px; line-height:1.85; font-weight:500; word-break:keep-all; overflow-wrap:anywhere; }
+.simple-app .metric-one-line .metric-one-line-label { font-size:11px; line-height:1.5; color:#6b8b74; font-weight:650; }
+.simple-app .company-info-grid .metric-one-line-valuation { background:#f4f6f9; border-color:#e3e8ef; border-left-color:#92a7bd; color:#475e73; }
+.simple-app .metric-one-line-valuation .metric-one-line-label { color:#758ca2; }
+@media(max-width:600px) {
+  .simple-app .company-info-grid .metric-one-line { padding:12px 13px; margin-bottom:13px; font-size:13px; }
+}

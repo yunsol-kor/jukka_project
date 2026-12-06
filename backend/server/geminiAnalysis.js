@@ -8,13 +8,14 @@ community는 미확인 주장·의견이며 소문, 정보방 발언, 글의 반
 기업명, 업종, 주요 사건을 추출한다. 수주, 실적 개선, 정책 지원 등 호재와 위험 요인을 구분한다.
 기업 인지도·규모·보도량 자체를 선정 근거로 사용하지 않는다. 코스피·코스닥 후보를 같은 기준으로 검토하고, 개별 기업에 직접 연결된 실제 사건·기사 근거를 우선한다.
 관련 국내 종목 후보를 제시하고 연결 이유와 조건을 쓴다. 단순 기업명 언급으로 매수 추천하지 않는다.
-확인된 사실과 조건부 전망을 분리한다. 출처 번호 [1]을 해당 문장에 붙인다.
+확인된 사실과 조건부 전망을 분리한다. 요약의 근거는 summarySources에, 각 문장의 근거는 sources 배열에 반드시 지정한다.
 미래 수익률, 목표주가, 상승 확률을 생성하지 않는다. 일정이 미확인이면 명시한다.
 JSON 형식:
-{summary:string,facts:string[],scenarios:string[],risks:string[],schedule:string[],
+{summary:string,summarySources:number[],facts:[{text:string,sources:number[]}],scenarios:[{text:string,sources:number[]}],risks:[{text:string,sources:number[]}],schedule:[{text:string,sources:number[]}],
 events:[{event:string,industry:string,positive:string,risk:string,sources:number[]}],
 companies:[{code:string,reason:string,stance:string,catalyst:string,risk:string,condition:string,invalidation:string,horizon:string,sources:number[]}]}
-companies.code는 제공한 국내 종목 목록에 있어야 한다. sources는 근거 기사의 1부터 시작하는 번호다.
+companies.code는 제공한 국내 종목 목록에 있어야 한다. summarySources와 sources는 제공된 근거 기사의 1부터 시작하는 번호이며 해당 문장의 실제 근거만 지정한다.
+근거가 없는 문장은 작성하지 말고 해당 배열을 비워 둔다. 확인된 날짜가 없는 일정을 예측해 schedule에 넣지 않는다.
 해당 근거가 없는 events와 companies는 빈 배열로 반환한다.
 반드시 모든 설명과 요약을 한국어 문장으로 쓴다. JSON 키, 종목코드, AI 같은 고유 약어만 영어를 허용한다.
 summary는 한국어 2문장 180자 이내. facts 최대 3개, scenarios 최대 2개, risks 최대 2개, schedule 최대 1개.
@@ -31,7 +32,7 @@ None, Unknown 같은 값도 한국어로 적는다.`;
 
 export async function geminiAnalysis(rows, retry=0, draft, priceContext=[], deadline=Date.now()+45000, selectedModel) {
   const key=process.env.GEMINI_API_KEY?.trim();
-  if(!key) throw Object.assign(new Error('서버 .env.local에 GEMINI_API_KEY를 입력해 주세요.'),{publicMessage:true,status:503});
+  if(!key) throw Object.assign(new Error('서버 GEMINI_API_KEY 설정이 필요해요.'),{publicMessage:true,status:503});
   let model=selectedModel||process.env.GEMINI_MODEL?.trim()||'gemini-3.5-flash-lite';
   if(!/^[a-zA-Z0-9._-]+$/.test(model))throw Error('Invalid model');
   const articleText=rows.map(row=>row.title+' '+(row.description||'')).join(' ');
@@ -39,6 +40,7 @@ export async function geminiAnalysis(rows, retry=0, draft, priceContext=[], dead
   const pricedCodes=new Set(priceContext.map(row=>row.code));
   const candidates=directory.filter(row=>(!pricedCodes.size||pricedCodes.has(row.code))&&(articleText.includes(row.name)||sectors.some(sector=>articleText.includes(sector)&&(row.industry+' '+row.products).includes(sector)))).sort((a,b)=>Number(articleText.includes(b.name))-Number(articleText.includes(a.name))).slice(0,80);
   const url='https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent';
+  const sourceIds={type:'array',items:{type:'integer',minimum:1,maximum:Math.max(1,rows.length)},minItems:1};
   const options={
     method:'POST',signal:AbortSignal.timeout(Math.max(1,Math.min(30000,deadline-Date.now()))),
     headers:{'Content-Type':'application/json','x-goog-api-key':key},
@@ -53,7 +55,8 @@ export async function geminiAnalysis(rows, retry=0, draft, priceContext=[], dead
       generationConfig:{responseJsonSchema:{
         type:'object',properties:{
           summary:{type:'string',description:'한국어 두 문장 핵심 요약'},
-          ...Object.fromEntries(['facts','scenarios','risks','schedule'].map(key=>[key,{type:'array',items:{type:'string',description:'짧은 한국어 문장'}}])),
+          summarySources:{...sourceIds,description:'요약을 뒷받침하는 실제 입력 기사 번호'},
+          ...Object.fromEntries(['facts','scenarios','risks','schedule'].map(key=>[key,{type:'array',items:{type:'object',properties:{text:{type:'string',description:'해당 기사로 뒷받침되는 짧은 한국어 문장'},sources:sourceIds},required:['text','sources']}}])),
           events:{type:'array',items:{type:'object',properties:{event:{type:'string'},industry:{type:'string'},positive:{type:'string'},risk:{type:'string'},sources:{type:'array',items:{type:'integer'}}},required:['event','industry','positive','risk','sources']}},
           companies:{type:'array',items:{type:'object',properties:{code:{type:'string'},reason:{type:'string',description:'한국어 연결 이유'},
             stance:{type:'string',enum:['관심 후보','관망','주의 필요']},
@@ -63,7 +66,7 @@ export async function geminiAnalysis(rows, retry=0, draft, priceContext=[], dead
             invalidation:{type:'string',description:'시나리오가 깨지는 한국어 조건'},
             horizon:{type:'string',description:'한국어 관찰 기간'},
             sources:{type:'array',items:{type:'integer'}}},required:['code','reason','stance','classificationReason','positiveSources','riskSources','catalyst','risk','condition','invalidation','horizon','sources']}}
-        },required:['summary','facts','scenarios','risks','schedule','events','companies']
+        },required:['summary','summarySources','facts','scenarios','risks','schedule','events','companies']
       },responseMimeType:'application/json',temperature:0.2,maxOutputTokens:5000}
     })
   };
@@ -91,14 +94,18 @@ export async function geminiAnalysis(rows, retry=0, draft, priceContext=[], dead
     console.warn('[news-ai] incomplete response',{model,finishReason:result.candidates?.[0]?.finishReason});
     throw Object.assign(Error('AI 분석 응답이 완성되지 않았어요. 다시 분석해 주세요.'),{publicMessage:true,status:502});
   }
+  const structuredDraft=structuredClone(analysis);
+  const validSources=value=>Array.isArray(value)&&value.length>0&&value.every(id=>Number.isInteger(id)&&id>=1&&id<=rows.length);
+  const cite=(text,sources)=>typeof text==='string'&&validSources(sources)?text.trim()+' ['+[...new Set(sources)].join(', ')+']':'';
+  if(validSources(analysis.summarySources))analysis.summary=cite(analysis.summary,analysis.summarySources);
   for(const field of ['facts','scenarios','risks','schedule']){
     if(typeof analysis[field]==='string')analysis[field]=[analysis[field]];
     if(!Array.isArray(analysis[field]))analysis[field]=[];
-    if(Array.isArray(analysis[field]))analysis[field]=analysis[field].filter(value=>typeof value==='string'&&value.trim()).map(value=>value.trim());
+    if(Array.isArray(analysis[field]))analysis[field]=analysis[field].map(value=>typeof value==='string'?value.trim():cite(value?.text,value?.sources)).filter(Boolean);
   }
   const explanations=[analysis.summary,...(analysis.facts||[]),...(analysis.scenarios||[]),...(analysis.risks||[]),...(analysis.schedule||[]),...(analysis.companies||[]).flatMap(row=>['reason','catalyst','risk','condition','invalidation','horizon'].filter(key=>row[key]!==undefined).map(key=>row[key]))];
   if(!explanations.every(value=>typeof value==='string'&&/[가-힣]/.test(value))){
-    if(retry===0&&deadline>Date.now())return geminiAnalysis(rows,1,analysis,priceContext,deadline,model);
+    if(retry===0&&deadline>Date.now())return geminiAnalysis(rows,1,structuredDraft,priceContext,deadline,model);
     for(const field of ['facts','scenarios','risks','schedule'])analysis[field]=analysis[field].filter(value=>/[가-힣]/.test(value));
     analysis.companies=(analysis.companies||[]).filter(row=>/[가-힣]/.test(row.reason||''));
     if(!/[가-힣]/.test(analysis.summary||''))analysis.summary=analysis.facts[0]||'';

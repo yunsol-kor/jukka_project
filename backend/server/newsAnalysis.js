@@ -12,7 +12,7 @@ export async function newsAnalysis(req,res){
  const code=req.query.code;
  const days=[7,14,30].includes(Number(req.query.days))?Number(req.query.days):14;
  const includeCommunity=req.query.sources==='all'&&!code;
- const scope='signals-period-v12:'+days+':'+(code||'market')+':'+(includeCommunity?'all':'news');
+ const scope='signals-period-v13:'+days+':'+(code||'market')+':'+(includeCommunity?'all':'news');
  const stored=shared()?await redis('GET','jukka:digest:'+scope).catch(()=>null):null;
  let last=cache.get(scope);
  if(stored){try{last=JSON.parse(stored);}catch{/* Ignore a damaged optional cache entry. */}}
