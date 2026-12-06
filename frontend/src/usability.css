@@ -219,7 +219,7 @@
   .simple-app .rank-table :is(th,td,col):nth-child(5) { display:table-cell; }
   .simple-app .dashboard .rank-table th,.simple-app .dashboard .rank-table td { padding:10px 6px; font-size:12px!important; }
   .simple-app .dashboard .rank-company strong { font-size:13px; }
-  .simple-app .dashboard .rank-company .company-logo { display:none; }
+  .simple-app .dashboard .rank-company .company-logo { display:inline-grid; }
   .simple-app .dashboard .ranking-toolbar { padding-inline:12px; flex-wrap:wrap; }
   .simple-app .dashboard .ranking-tabs button { padding-inline:10px; }
 }

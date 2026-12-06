@@ -9,6 +9,10 @@
 .simple-app :is(.page-heading,.picks-results-heading,.picks-page-heading,.market-news-heading)>* { min-width:0; max-width:100%; }
 .simple-app :is(.flow-analysis-description,.flow-analysis-next p,.business-introduction,.stock-key-text) { overflow-wrap:anywhere; }
 .workspace-dialog { max-width:calc(100vw - 32px); max-height:calc(100dvh - 32px); }
+.simple-app .workspace-nav :is(.nav-label-wide,.nav-label-compact) { margin:0; padding:0; border-radius:0; background:transparent; color:inherit; font:inherit; }
+.simple-app .workspace-nav .nav-label-compact { display:none; }
+.simple-app .simple-header .search-container>.search-icon { top:50%; left:14px; width:17px; height:17px; translate:0 -50%; transform:none; pointer-events:none; }
+.simple-app .simple-header .search-container:focus-within>.search-icon { transform:scale(1.06); }
 
 @media(max-width:1100px) {
   .simple-app .simple-header-inner { gap:12px; padding-inline:24px; }
@@ -19,10 +23,11 @@
   .simple-app .workspace-sidebar-inner { padding-inline:24px; }
 }
 @media(max-width:900px) {
-  .simple-app .company-page .company-detail-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:24px; }
+  .simple-app .company-page .company-detail-grid { display:grid; grid-template-columns:minmax(0,1fr); grid-template-areas:none; gap:24px; }
   .simple-app .company-page .company-detail-grid>.company-chart { grid-area:auto; padding:0; border:0; min-height:0; }
   .simple-app .company-page .company-detail-grid>.company-side-details { grid-area:auto; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
-  .simple-app .company-page .company-detail-grid>.unified-analysis { grid-column:1/-1; }
+  .simple-app .company-page .company-side-details>:is(.business-profile,.live-finance) { grid-area:auto; }
+  .simple-app .company-page .company-detail-grid>.unified-analysis { grid-area:auto; grid-column:1/-1; }
   .simple-app .picks-filter { width:100%; }
   .simple-app .news-analysis-result { padding:20px; }
 }
@@ -34,7 +39,7 @@
   .simple-app .simple-header .account-entry:has(.lucide-settings-2) { grid-column:2; grid-row:1; max-width:none; min-height:40px; height:40px; padding:0 12px; font-size:12px; }
   .simple-app .simple-header .search-container { grid-column:1/-1; grid-row:2; width:100%; max-width:none; min-width:0; margin:0; }
   .simple-app .simple-header .search-container input { height:42px; font-size:16px; padding-left:38px; padding-right:34px; border-radius:10px; }
-  .simple-app .simple-header .search-icon { top:13px; left:13px; width:17px; height:17px; }
+  .simple-app .simple-header .search-container>.search-icon { left:13px; }
   .simple-app .simple-header .search-results { left:0; right:0; width:100%; max-width:100%; min-width:0; max-height: min(52dvh,380px); overflow:auto; }
   .simple-app .search-results [role=option] { min-height:50px; }
   .simple-app .workspace-sidebar-inner { padding-inline:14px; }
@@ -66,6 +71,65 @@
   .simple-app .picks-filter { gap:5px; padding:5px; }
   .simple-app .picks-filter-option>button { min-height:40px; padding:7px 9px; font-size:12px; }
 }
+/* Keep all four destinations visible, with an equal touch target for each. */
+@media(max-width:600px) {
+  .simple-app .workspace-sidebar-inner { padding-inline:10px; }
+  .simple-app .workspace-nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px; width:100%; overflow:visible; }
+  .simple-app .workspace-nav>button { flex-direction:column; justify-content:center; gap:4px; min-width:0; min-height:60px; padding:8px 2px; font-size:11px!important; line-height:1.4; }
+  .simple-app .workspace-nav>button>svg { width:17px; height:17px; }
+  .simple-app .workspace-nav .nav-label-wide { display:none; }
+  .simple-app .workspace-nav .nav-label-compact { display:inline; }
+  .simple-app .workspace-nav .watchlist-count { position:absolute; top:5px; left:calc(50% + 8px); margin:0; padding:0 4px; font-size:9px; }
+  .simple-app .simple-main { padding-top:18px; }
+  .simple-app .company-page { gap:18px; }
+  .simple-app .company-page>.simple-company { padding:16px 14px; border-radius:16px; }
+  .simple-app .company-page .simple-company-top { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; }
+  .simple-app .company-page .simple-price { min-width:0; max-width:100%; gap:7px 12px; }
+  .simple-app .company-page .company-detail-grid { gap:20px; padding-top:18px; }
+  .simple-app .company-page .company-side-details { gap:14px; }
+  .simple-app .business-profile-heading { flex-wrap:wrap; }
+  .simple-app .live-metrics>div>strong { display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 4px; overflow-wrap:anywhere; }
+  .simple-app .simple-related-list>button { min-width:0; padding:16px 12px; }
+  .simple-app .simple-related-list :is(strong,small) { overflow-wrap:anywhere; }
+  .simple-app .search-results [role=option]>span:not(.company-logo) { min-width:0; flex:1; white-space:normal; overflow-wrap:anywhere; }
+  .simple-app .search-results [role=option]>.company-logo { display:inline-grid; flex-shrink:0; }
+  .simple-app .search-results [role=option]>svg:last-child { flex:none; }
+  .simple-app .picks-filter { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; }
+  .simple-app .picks-filter-option { min-width:0; }
+  .simple-app .picks-filter-option>button { flex:1; justify-content:center; min-height:42px; padding-inline:6px; }
+  .simple-app .picks-filter .classification-help>button { min-height:36px; min-width:28px; }
+  .simple-app .classification-help [role=tooltip] { left:auto; right:0; width:min(230px,calc(100vw - 56px)); }
+  .simple-app .market-pick-title { flex-wrap:wrap; }
+  .simple-app .market-pick-title>button { min-width:0; flex:1; }
+  .simple-app .picks-price-heading { flex-wrap:wrap; gap:6px; }
+  .simple-app .ranking-card .card-heading { flex-wrap:wrap; padding:18px 14px 0; }
+  .simple-app .dashboard .ranking-toolbar { padding:12px; gap:10px; }
+  .simple-app .dashboard .ranking-tabs>button { font-size:11px; min-height:40px; padding-inline:3px; gap:4px; }
+  /* The monthly comparison stays below price; company names keep their space. */
+  .simple-app .dashboard .rank-table { display:block; width:100%; table-layout:auto; }
+  .simple-app .dashboard .rank-table :is(thead,tbody) { display:block; width:100%; }
+  .simple-app .dashboard .rank-table colgroup { display:none; }
+  .simple-app .dashboard .rank-table tr { display:grid; grid-template-columns:22px minmax(0,1fr) 104px; gap:0 6px; padding-inline:10px; }
+  .simple-app .dashboard .rank-table thead tr { background:#f6f9f6; }
+  .simple-app .dashboard .rank-table thead th { display:block; min-width:0; height:auto; padding:12px 0; font-size:10px!important; white-space:nowrap; background:transparent; }
+  .simple-app .dashboard .rank-table thead th:nth-child(n+4) { display:none; }
+  .simple-app .dashboard .rank-table tbody tr { grid-template-areas:'rank company price' 'rank company monthly'; grid-template-rows:auto auto; padding-block:14px; border-bottom:1px solid #edf2ee; }
+  .simple-app .dashboard .rank-table tbody td { display:block; min-width:0; height:auto; padding:0; border:0; align-self:center; }
+  .simple-app .dashboard .rank-table tbody td:first-child { grid-area:rank; font-size:11px!important; }
+  .simple-app .dashboard .rank-table tbody td:nth-child(2) { grid-area:company; }
+  .simple-app .dashboard .rank-table tbody td:nth-child(3) { grid-area:price; align-self:end; white-space:nowrap; font-size:14px!important; }
+  .simple-app .dashboard .rank-table tbody td:nth-child(5) { grid-area:monthly; align-self:start; padding-top:5px; font-size:11px!important; }
+  .simple-app .dashboard .rank-table tbody td:nth-child(5)::before { content:'월간 '; color:#718578; font-size:10px; }
+  .simple-app .dashboard .rank-table tbody td:is(:nth-child(4),:nth-child(6)) { display:none; }
+  .simple-app .dashboard .rank-company { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; }
+  .simple-app .dashboard .rank-company .company-logo { display:inline-grid; width:30px; height:30px; flex:0 0 30px; border-radius:9px; }
+  .simple-app .dashboard .rank-company>span:not(.company-logo) { min-width:0; flex:1; }
+  .simple-app .dashboard .rank-company strong { font-size:13px; line-height:1.5; overflow-wrap:anywhere; }
+  .simple-app .dashboard .rank-company small { font-size:10px; flex-wrap:wrap; gap:3px; }
+  .simple-app .dashboard .rank-activity { margin:5px 0 0 38px; font-size:10px; line-height:1.5; overflow-wrap:anywhere; }
+  .simple-app .dashboard .rank-move { display:block; margin-top:3px; font-size:12px; line-height:1.5; }
+  .simple-app .dashboard .rank-move .change-magnitude { display:none; }
+}
 @media(max-width:600px) {
   .simple-app .company-page .company-detail-grid>.company-side-details { grid-template-columns:minmax(0,1fr); }
   .simple-app .simple-company-top .primary-button { min-height:40px; padding:8px 10px; font-size:11px; }
@@ -96,6 +160,11 @@
   .simple-app .home-market-hero { padding:16px; }
   .simple-app .home-index-cards { gap:8px; }
   .simple-app .home-index-card { padding:11px 10px 9px; }
+  .simple-app .home-index-card header { display:grid; grid-template-columns:24px minmax(0,1fr); gap:4px 6px; align-items:start; }
+  .simple-app .home-index-card header>div { min-width:0; }
+  .simple-app .home-index-card h2 { white-space:nowrap; }
+  .simple-app .home-index-symbol { width:24px; height:24px; }
+  .simple-app .home-index-session { grid-column:2; margin:0; white-space:nowrap; }
   .simple-app .home-index-value { flex-direction:column; align-items:flex-start; min-height:52px; gap:2px; }
   .simple-app .home-index-value strong { font-size:22px; }
   .simple-app .home-index-value>span { font-size:10px; }
@@ -109,6 +178,16 @@
   .simple-app .flow-analysis-label { margin-left:0; }
   .simple-app .flow-inline-summary .flow-summary-total>strong { font-size:24px; }
   .simple-app .company-identity h1 { font-size:21px; }
+}
+@media(max-width:360px) {
+  .simple-app .home-hero-actions { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
+  .simple-app .home-hero-actions button { justify-content:center; width:100%; min-height:40px; }
+  .simple-app .company-page .simple-company-top { grid-template-columns:minmax(0,1fr); gap:12px; }
+  .simple-app .company-page .simple-company-top .primary-button { justify-self:start; margin-left:54px; min-height:40px; }
+  .simple-app .company-page .live-metrics { grid-template-columns:minmax(0,1fr); gap:12px; }
+  .simple-app .company-page .live-metrics>div { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .simple-app .info-metrics>.company-metric-grid,.simple-app .info-valuation>.company-metric-grid { grid-template-columns:minmax(0,1fr); grid-auto-rows:auto; }
+  .simple-app .simple-related-list { grid-template-columns:minmax(0,1fr); }
 }
 @media(max-height:500px) and (max-width:1000px) {
   .simple-app .simple-header { position:relative; }

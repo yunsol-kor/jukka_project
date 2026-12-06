@@ -1,0 +1,60 @@
+/* One readable learning card for financial terms and investment metrics. */
+.workspace-dialog.term-dialog { width:560px; max-width:calc(100vw - 32px); padding:26px; border:1px solid #e0e9e2; border-radius:24px; background:#fff; color:#2d4a37; box-shadow:0 24px 90px #173b2a2b; }
+.term-dialog .modal-heading { padding:0; margin:0 0 20px; border:0; align-items:center; gap:12px; }
+.workspace-dialog.term-dialog .modal-heading h2 { font-size:13px; font-weight:600; color:#829288; letter-spacing:-.2px; }
+.term-dialog .modal-heading>.icon-button { flex:none; display:grid; place-items:center; width:34px; height:34px; min-height:34px; border-radius:50%; background:#f1f5f2; color:#728478; }
+.term-dialog .modal-heading>.icon-button:hover { background:#e6eee8; color:#31573f; }
+.term-dialog .term-explanation { display:grid; gap:20px; min-width:0; }
+.term-explanation-hero { min-width:0; }
+.term-category { display:inline-flex; align-items:center; gap:6px; color:#779383; font-size:11px; font-weight:500; }
+.term-name { display:flex; align-items:baseline; flex-wrap:wrap; gap:8px 12px; margin:10px 0 16px; }
+.term-name>strong { font-size:32px; font-weight:750; letter-spacing:-1px; line-height:1.3; color:#2f6848; overflow-wrap:anywhere; }
+.term-name>span { font-size:12px; font-weight:500; color:#6c8171; }
+.term-explanation-hero>h3 { margin:0; color:#2d4b38; font-size:19px; font-weight:650; letter-spacing:-.6px; line-height:1.65; word-break:keep-all; }
+.term-explanation-hero>p { margin:10px 0 0; color:#5b7162; font-size:13px; line-height:1.9; word-break:keep-all; overflow-wrap:anywhere; }
+.term-example { min-width:0; padding:18px; border:1px solid #e1ebe2; border-radius:16px; background:#f6faf6; }
+.term-section-heading { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-bottom:14px; }
+.term-section-heading h4 { display:flex; align-items:center; gap:6px; color:#4f775b; font-size:12px; font-weight:650; margin:0; }
+.term-section-heading>span { color:#6c8171; font-size:11px; }
+.term-example-inputs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:0; }
+.term-example-inputs>div { padding:12px; min-width:0; background:#fff; border:1px solid #e5ece5; border-radius:10px; }
+.term-example-inputs dt { font-size:11px; color:#687e6e; line-height:1.6; }
+.term-example-inputs dd { margin:6px 0 0; font-size:19px; font-weight:650; color:#45674e; letter-spacing:-.6px; line-height:1.5; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.term-example-arrow { display:flex; justify-content:center; color:#a4bea9; padding:10px 0; }
+.term-example-result { padding:16px; border:1px solid #dbe9dd; border-radius:11px; background:#e9f3eb; text-align:center; }
+.term-example-result>span { display:block; color:#77947e; font-size:11px; line-height:1.8; font-variant-numeric:tabular-nums; }
+.term-example-result>strong { display:block; color:#356f49; font-size:22px; line-height:1.5; letter-spacing:-.6px; margin:5px 0 0; font-weight:750; }
+.term-example-result>p { margin:8px auto 0; color:#6a8971; max-width:36ch; font-size:12px; line-height:1.85; word-break:keep-all; overflow-wrap:anywhere; }
+.term-reading { min-width:0; padding:0 2px; }
+.term-reading h4 { display:flex; align-items:center; gap:7px; color:#65866c; font-size:12px; font-weight:650; margin:0 0 8px; }
+.term-reading p { color:#5b7162; font-size:12px; line-height:1.9; margin:0; word-break:keep-all; overflow-wrap:anywhere; }
+.term-caution { display:flex; align-items:flex-start; gap:9px; padding:13px 14px; background:#faf7f0; border:1px solid #eee8d9; border-radius:10px; color:#9d8b65; }
+.term-caution>svg { flex:none; margin-top:3px; }
+.term-caution strong { font-size:11px; font-weight:650; color:#7b6847; }
+.term-caution p { color:#7b6847; margin:5px 0 0; font-size:11px; line-height:1.9; word-break:keep-all; overflow-wrap:anywhere; }
+.term-explanation-footer { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; border-top:1px solid #eaf0e9; padding-top:14px; color:#8b9e90; font-size:11px; }
+.term-explanation-footer details { flex:1; min-width:0; }
+.term-explanation-footer summary { cursor:pointer; min-height:30px; }
+.term-explanation-footer details p { margin:8px 0 0; padding:10px 12px; border-radius:7px; background:#f5f8f4; font-size:12px; color:#6e8a75; line-height:1.8; overflow-wrap:anywhere; }
+.term-explanation-footer>a { display:inline-flex; align-items:center; gap:4px; min-height:30px; color:#8ba191; white-space:nowrap; }
+.term-explanation-footer>a:hover { color:#397b50; text-decoration:underline; text-underline-offset:3px; }
+.term-dialog :is(button,a,summary):focus-visible { outline:2px solid #67a87f; outline-offset:4px; }
+@media(max-width:560px) {
+  .workspace-dialog.term-dialog { padding:21px 18px; border-radius:20px; }
+  .term-dialog .modal-heading { margin-bottom:16px; }
+  .term-dialog .term-explanation { gap:18px; }
+  .term-name>strong { font-size:28px; }
+  .term-explanation-hero>h3 { font-size:18px; }
+  .term-example { padding:14px; border-radius:13px; }
+  .term-example-inputs { gap:8px; }
+  .term-example-inputs>div { padding:10px; }
+  .term-example-inputs dd { font-size:17px; }
+  .term-example-result { padding:14px 12px; }
+  .term-example-result>strong { font-size:21px; }
+  .term-explanation-footer { font-size:11px; gap:8px; }
+}
+@media(max-width:360px) {
+  .term-name>strong { font-size:25px; }
+  .term-example-inputs dd { font-size:16px; }
+  .term-section-heading>span { width:100%; }
+}

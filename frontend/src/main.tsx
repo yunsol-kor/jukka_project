@@ -26,3 +26,4 @@ import './flow-summary.css';
 import './revenue-composition.css';
 import './site-notices.css';
 import './responsive.css';
+import './term-explanations.css';

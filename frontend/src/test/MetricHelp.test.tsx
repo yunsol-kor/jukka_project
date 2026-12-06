@@ -1,7 +1,32 @@
-import {render,screen} from '@testing-library/react';
+import {render,screen,within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {expect,it,vi} from 'vitest';
 import {MetricHelp} from '../components/MetricHelp';
 import {CompanyIntelligence} from '../components/CompanyIntelligence';
-it('지표 설명은 클릭으로 열고 닫으며 계산·해석을 함께 제공한다',async()=>{render(<MetricHelp metric="per" label="PER"/>);const button=screen.getByRole('button',{name:'PER 지표 설명'});expect(button).toHaveAttribute('aria-expanded','false');expect(screen.queryByRole('note')).toBeNull();await userEvent.click(button);expect(button).toHaveAttribute('aria-expanded','true');expect(screen.getByRole('note')).toHaveTextContent('주가 ÷ 주당순이익');expect(screen.getByRole('note')).toHaveTextContent('낮은 PER만으로 저평가를 판단하지 않습니다');await userEvent.click(button);expect(screen.queryByRole('note')).toBeNull();});
+it('지표 설명은 가상 숫자 예시와 해석을 제공하고 닫으면 초점이 돌아온다',async()=>{
+  const user=userEvent.setup();render(<MetricHelp metric="per" label="PER"/>);
+  const button=screen.getByRole('button',{name:'PER 지표 설명'});
+  expect(button).toHaveAttribute('aria-expanded','false');
+  await user.click(button);
+  const dialog=screen.getByRole('dialog',{name:'PER 용어 설명'});
+  expect(button).toHaveAttribute('aria-expanded','true');
+  expect(dialog).toHaveTextContent('이해를 돕는 가상 예시');
+  expect(within(dialog).getByText('PER 10배')).toBeVisible();
+  expect(within(dialog).getByRole('note')).toHaveTextContent('낮다고 무조건 싼 주식은 아니에요.');
+  await user.click(within(dialog).getByText('계산식 보기'));
+  expect(within(dialog).getByText('주가 ÷ 주당순이익(EPS)')).toBeVisible();
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(button).toHaveFocus();expect(document.body.style.overflow).not.toBe('hidden');
+});
+it('추정 실적 설명은 확정 실적과 구분하고 계산식까지 키보드로 이동한다',async()=>{
+  const user=userEvent.setup();render(<MetricHelp metric="cnsEps" label="추정 EPS"/>);
+  await user.click(screen.getByRole('button',{name:'추정 EPS 지표 설명'}));
+  const dialog=screen.getByRole('dialog',{name:'추정 EPS 용어 설명'});
+  expect(dialog).toHaveTextContent('실적 발표로 확인된 EPS가 아니라 예상치');
+  expect(dialog).toHaveTextContent('추정 EPS 1,000원');
+  await user.tab();expect(within(dialog).getByText('계산식 보기')).toHaveFocus();
+  await user.click(within(dialog).getByText('계산식 보기'));
+  expect(within(dialog).getByText('예상 순이익 ÷ 예상 가중평균 주식 수')).toBeVisible();
+});
 it('수급 설명을 열 수 있고 실제 수급 방향·매출별 아이콘을 표시한다',async()=>{vi.spyOn(globalThis,'fetch').mockImplementation(async input=>Response.json(String(input).includes('revenueMix')?{code:'005930',period:'2026-09',rows:[{name:'반도체',percent:70},{name:'기타',percent:30}],source:'https://example.com'}:{code:'005930',metrics:[],flows:[{date:'2026-12-04',individual:-100,foreign:120,institution:-20}],consensus:null,reports:[],source:'https://example.com',fetchedAt:'2026-12-05T00:00:00Z'}));render(<CompanyIntelligence code="005930"/>);expect(await screen.findByText('수급은 매수 쪽이에요. 주가 흐름도 함께 확인하세요.')).toBeVisible();const button=screen.getByRole('button',{name:'투자자 동향 설명'});await userEvent.click(button);expect(screen.getByRole('note')).toHaveTextContent('금액이 아닌 주식 수(주)');expect(screen.getByRole('note')).toHaveTextContent('개인 순매도 자체가 부정적인 신호는 아닙니다');expect(await screen.findByText('반도체',{selector:'.revenue-item-heading>span'})).toBeVisible();expect(document.querySelectorAll('.revenue-item-icon svg')).toHaveLength(2);await userEvent.click(button);expect(screen.queryByRole('note')).toBeNull();});

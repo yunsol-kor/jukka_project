@@ -16,7 +16,9 @@ import { CompanyFilings } from './components/CompanyFilings';
 import { AccountMenu, useIdentity } from './account';
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowDownRight, ArrowUpRight, Bookmark, Compass, Newspaper, Check, Plus, Clock, Star, Building2, Sparkles, ChevronDown } from 'lucide-react';
-import { stocks, glossary, formatPrice, type Term } from './data';
+import { stocks, formatPrice, type Term } from './data';
+import {financeTerms} from './financeTerms';
+import {TermExplanation} from './components/TermExplanation';
 import { companyBriefs, relatedCompanies } from './companyBriefs';
 import { Search, type ListedStock } from './components/Search';
 import { Modal } from './components/Modal';
@@ -100,7 +102,7 @@ function Workspace({account,storageKey}:{account?:RemoteAccount;storageKey:strin
          <span className="motion-tab-indicator" aria-hidden="true"/>
          <button aria-current={view==='home'?'page':undefined} onClick={()=>navigate('home')}><Compass size={17}/>국내시장</button>
          <button aria-current={view==='picks'?'page':undefined} onClick={()=>navigate('picks')}><Sparkles size={17}/>AI 종목 추천</button>
-         <button aria-current={view==='market'?'page':undefined} onClick={()=>navigate('market')}><Newspaper size={17}/>시장 뉴스 / AI 분석</button>
+         <button aria-label="시장 뉴스 / AI 분석" aria-current={view==='market'?'page':undefined} onClick={()=>navigate('market')}><Newspaper size={17}/><span className="nav-label-wide">시장 뉴스 / AI 분석</span><span className="nav-label-compact" aria-hidden="true">시장 뉴스</span></button>
          <button aria-label="관심 종목 보기" aria-current={view==='watchlist'?'page':undefined} onClick={()=>navigate('watchlist')}><Bookmark size={17}/>관심종목<span className="watchlist-count" key={saved.length}>{saved.length}</span></button>
        </nav>
 
@@ -139,6 +141,6 @@ function Workspace({account,storageKey}:{account?:RemoteAccount;storageKey:strin
    </>}
    </main></div>
    <SiteFooter/>
-   {dialog&&<Modal title={dialog.type==='term'?dialog.term+' 용어 설명':'재무 자료의 근거'} onClose={closeDialog}>{dialog.type==='term'?<div className="term-content"><h3>{glossary[dialog.term].title}</h3><p>{glossary[dialog.term].description}</p><p>{glossary[dialog.term].note}</p><p>{stock.name} · 공개 수치가 있는 기간과 같은 업종 기업을 함께 비교하세요.</p></div>:<AnalysisSources company={stock.name} report={dialog.type==='evidence'?dialog.report:financials.at(-1)}/>}</Modal>}
+   {dialog&&<Modal title={dialog.type==='term'?dialog.term+' 용어 설명':'재무 자료의 근거'} className={dialog.type==='term'?'term-dialog':''} onClose={closeDialog}>{dialog.type==='term'?<TermExplanation term={financeTerms[dialog.term]}/>:<AnalysisSources company={stock.name} report={dialog.type==='evidence'?dialog.report:financials.at(-1)}/>}</Modal>}
   </div>;
 }

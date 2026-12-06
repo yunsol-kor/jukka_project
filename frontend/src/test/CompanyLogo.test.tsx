@@ -25,7 +25,10 @@ it('로딩·성공·실패에 영역 크기를 유지하고 종목을 바꾸면 
   expect(frame).toHaveAttribute('data-state','fallback');
   expect(frame).toHaveClass('company-logo-large');
   expect(view.container.querySelector('img')).toBeNull();
+  expect(frame).toHaveTextContent('삼성');
   view.rerender(<CompanyLogo code="247540" size="large"/>);
   expect(frame).toHaveAttribute('data-state','loading');
   expect(view.container.querySelector('img')).toHaveAttribute('src',companyLogoUrl('247540'));
+  expect(frame).not.toHaveTextContent('삼성');
+  expect(frame.querySelector('.company-logo-fallback')).toHaveTextContent('에코');
 });
